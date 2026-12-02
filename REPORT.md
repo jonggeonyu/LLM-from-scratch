@@ -84,7 +84,7 @@ AI 사용 자체는 감점 사유가 아닙니다. 사용 사실과 검증 과�
 
 | 출처 (교재 / HINTS.md 단계 / 동료 / AI) | 질문·참고 내용 | 먼저 시도한 것 | 직접 검증한 방법 |
 |---|---|---|---|
-| | | | |
+| AI | Day 2 BPE의 세 TODO(`get_pair_counts`, `merge_pair`, `train` 병합 루프): AI가 생성한 코드를 직접 타이핑하고 줄마다 질문. 이웃 pair만 세는 이유, token ID와 bytes의 차이, byte·BPE·단어 단위의 차이 | 예시 3개와 `"aaabdaaabac"`의 merge 순서(동률 포함)를 손으로 먼저 계산 | `pytest tests/test_bpe.py` 17 passed, `selfcheck --day 2` 통과. Smoke vocabulary를 직접 학습해 `data/nsmc_bpe_vocab_smoke.json`과 merges 비교(같음). NSMC val 20,000자로 byte·BPE token 수 측정 |
 
 ---
 
