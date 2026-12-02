@@ -31,7 +31,7 @@ def get_pair_counts(ids: list[int]) -> dict[tuple[int, int], int]:
     힌트: zip(ids, ids[1:])를 쓰면 인접 쌍을 순회할 수 있습니다.
     """
     counts = {}
-    for pair in zip(ids, ids[1:]):
+    for pair in zip(ids, ids[1:], strict=False):
         counts[pair] = counts.get(pair, 0) + 1
     return counts
 
