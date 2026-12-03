@@ -86,6 +86,7 @@ AI 사용 자체는 감점 사유가 아닙니다. 사용 사실과 검증 과�
 |---|---|---|---|
 | AI | Day 2 BPE의 세 TODO(`get_pair_counts`, `merge_pair`, `train` 병합 루프): AI가 생성한 코드를 직접 타이핑하고 줄마다 질문. 이웃 pair만 세는 이유, token ID와 bytes의 차이, byte·BPE·단어 단위의 차이 | 예시 3개와 `"aaabdaaabac"`의 merge 순서(동률 포함)를 손으로 먼저 계산 | `pytest tests/test_bpe.py` 17 passed, `selfcheck --day 2` 통과. Smoke vocabulary를 직접 학습해 `data/nsmc_bpe_vocab_smoke.json`과 merges 비교(같음). NSMC val 20,000자로 byte·BPE token 수 측정 |
 | AI | Day 3 `GPTDatasetV1.__init__` 슬라이딩 윈도 루프: AI가 생성한 코드를 직접 타이핑하고 줄마다 질문. input·target·`max_length`·`stride`의 뜻, `range` 끝값, 슬라이스, `torch.tensor`가 하는 일, token·position embedding의 차이 | 8단어 예시로 sample을 손으로 잘라 봄(`stride` 1과 4, 끝값 4) | `pytest tests/test_dataset.py` 6 passed, `selfcheck --day 3` 통과. 노트북 셀 16–17을 실행해 `input[1:] == target[:-1]`, embedding shape `(2, 4, 8)`, 같은 token도 위치가 다르면 벡터가 다름(`False`) 확인 |
+| AI | Day 4 `scaled_dot_product_attention`: AI가 제시한 코드를 직접 타이핑. Q·K·V의 역할, 마지막 두 축, causal mask, `√D` scaling, 행별 softmax, dropout 전후 weight의 차이를 질문 | `이 영화 재밌다`를 예로 score 표의 행과 열을 대응시키고, 합산과 행별 softmax의 차이 및 `√D`로 나눈 결과를 Logseq에 정리 | `tests/test_attention_practice.py` 10개 통과. BPE와 Dataset 포함 33개 통과. `selfcheck --day 4`, `ruff check src/attention_practice.py` 통과 |
 
 ---
 
