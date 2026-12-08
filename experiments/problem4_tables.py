@@ -30,8 +30,8 @@ def load_json(name):
 
 
 def points_of(history):
-    """(tokens_seen, train_loss, val_loss) per evaluation; the final evaluation replaces a
-    step evaluation at the same tokens_seen."""
+    """(tokens_seen, train_loss, val_loss) per evaluation. Results saved before 2026-12-09
+    may hold the final evaluation twice at the same tokens_seen; the later value wins."""
     points = []
     for tokens, train_loss, val_loss in zip(
         history["tokens_seen"], history["train_loss"], history["val_loss"], strict=True

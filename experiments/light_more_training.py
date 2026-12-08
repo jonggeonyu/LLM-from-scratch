@@ -139,9 +139,14 @@ def train_run(name, settings, train_loader, val_loader, seed=42):
         log(f"{name}: epoch {epoch + 1}/{settings['epochs']} done, step {step}")
 
     (train_loss, val_loss) = evaluate(model, train_loader, val_loader)
-    history["tokens_seen"].append(tokens_seen)
-    history["train_loss"].append(train_loss)
-    history["val_loss"].append(val_loss)
+    already_recorded = len(history["tokens_seen"]) > 0 and history["tokens_seen"][-1] == tokens_seen
+    if already_recorded:
+        history["train_loss"][-1] = train_loss
+        history["val_loss"][-1] = val_loss
+    else:
+        history["tokens_seen"].append(tokens_seen)
+        history["train_loss"].append(train_loss)
+        history["val_loss"].append(val_loss)
     train_seconds = time.time() - start_time
     log(f"{name}: final train loss {train_loss:.3f}, val loss {val_loss:.3f}, {train_seconds:.0f}s")
 
