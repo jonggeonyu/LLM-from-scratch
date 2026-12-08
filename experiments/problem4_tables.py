@@ -129,19 +129,16 @@ def write_markdown(runs, seed_runs, path):
             f"{loss_cells(train_loss, val_loss)} |"
         )
     rows = epoch_points(runs["A"])
-    val_losses = [row[3] for row in rows]
-    plateau_index = plateau_start_index(val_losses, seed_val_spread(seed_runs))
     lines.extend(
         [
             "",
-            f"같은 tokens seen 비교 그림 ({MATCHED_TOKENS:,}과 {LATER_MATCHED_TOKENS:,} 두 지점):",
+            "train과 val loss 곡선 (A, B, base 끝 지점):",
             "",
             "![loss curves](../figures/problem4_loss_curves.png)",
             "",
             "## A의 epoch별 곡선 (10만 자, 20 epoch)",
             "",
-            "200 step(1.25 epoch)마다 쟀다. ▼는 평평해지기 시작한 지점이다: 그 뒤로 val loss가",
-            "seed 흔들림 폭보다 더 내려가지 않는다.",
+            "200 step(1.25 epoch)마다 쟀다.",
             "",
             "![A epoch curve](../figures/problem4_A_epochs.png)",
             "",
@@ -149,56 +146,26 @@ def write_markdown(runs, seed_runs, path):
             "|---:|---:|---:|---:|---:|",
         ]
     )
-    for index, (epoch, tokens, train_loss, val_loss) in enumerate(rows):
-        if index == plateau_index:
-            mark = " ▼"
-        else:
-            mark = ""
-        lines.append(f"| {epoch:.2f}{mark} | {tokens:,} | {loss_cells(train_loss, val_loss)} |")
+    for epoch, tokens, train_loss, val_loss in rows:
+        lines.append(f"| {epoch:.2f} | {tokens:,} | {loss_cells(train_loss, val_loss)} |")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def seed_val_spread(seed_runs):
-    final_val_losses = [points_of(run["history"])[-1][2] for run in seed_runs.values()]
-    return max(final_val_losses) - min(final_val_losses)
-
-
-def plateau_start_index(val_losses, noise):
-    """First evaluation after which val loss never drops by more than the seed noise."""
-    for index in range(len(val_losses)):
-        later_lowest = min(val_losses[index:])
-        if val_losses[index] - later_lowest < noise:
-            return index
-    return len(val_losses) - 1
-
-
-def plot_A_epochs(runs, seed_runs, path):
+def plot_A_epochs(runs, path):
     rows = epoch_points(runs["A"])
     epochs = [row[0] for row in rows]
     train_losses = [row[2] for row in rows]
     val_losses = [row[3] for row in rows]
     gaps = [val - train for (val, train) in zip(val_losses, train_losses, strict=True)]
-    noise = seed_val_spread(seed_runs)
-    plateau_index = plateau_start_index(val_losses, noise)
-    plateau_epoch = epochs[plateau_index]
     last_epoch = epochs[-1]
 
     (figure, (loss_axis, gap_axis)) = plt.subplots(
         2, 1, figsize=(8, 6), sharex=True, gridspec_kw={"height_ratios": [2, 1]}
     )
-    for axis in (loss_axis, gap_axis):
-        axis.axvspan(plateau_epoch, last_epoch + 0.5, color="tab:orange", alpha=0.12)
     loss_axis.plot(epochs, train_losses, marker="o", linestyle="--", label="train loss")
     loss_axis.plot(epochs, val_losses, marker="o", label="val loss")
-    loss_axis.annotate(
-        f"from epoch {plateau_epoch:.2f}, val loss falls less than\n"
-        f"the seed noise ({noise:.3f}): more epochs stop helping",
-        xy=(plateau_epoch, val_losses[plateau_index]),
-        xytext=(plateau_epoch - 6, val_losses[plateau_index] + 0.6),
-        arrowprops={"arrowstyle": "->", "color": "gray"},
-    )
     loss_axis.set_ylabel("loss")
-    loss_axis.set_title("A (100,000 chars, 20 epochs): val loss flattens, train loss keeps falling")
+    loss_axis.set_title("A: 100,000 chars, 20 epochs, seed 42")
     loss_axis.legend(loc="lower left")
 
     gap_axis.plot(epochs, gaps, marker="o", color="tab:red")
@@ -235,7 +202,7 @@ def plot_loss_curves(runs, path):
     )
 
     for matched_tokens in [MATCHED_TOKENS, LATER_MATCHED_TOKENS]:
-        axis.axvline(matched_tokens, color="gray", linestyle=":")
+        axis.axvline(matched_tokens, color="gray", linestyle=":", linewidth=0.8)
         axis.annotate(
             f"{matched_tokens:,} tokens",
             xy=(matched_tokens, 6.3),
@@ -244,18 +211,10 @@ def plot_loss_curves(runs, path):
             fontsize=8,
             color="gray",
         )
-    (_, _, a_val) = point_at(runs["A"]["history"], LATER_MATCHED_TOKENS)
-    (_, _, b_val) = point_at(runs["B"]["history"], LATER_MATCHED_TOKENS)
-    axis.annotate(
-        f"same tokens seen:\nA val {a_val:.3f}, B val {b_val:.3f}",
-        xy=(LATER_MATCHED_TOKENS, b_val),
-        xytext=(LATER_MATCHED_TOKENS * 1.25, 5.3),
-        arrowprops={"arrowstyle": "->", "color": "gray"},
-    )
     axis.set_xscale("log")
     axis.set_xlabel("tokens seen (log scale)")
     axis.set_ylabel("loss")
-    axis.set_title("Same amount read: varied data (B) keeps lowering val loss, A stalls")
+    axis.set_title("Light: train and val loss by tokens seen (seed 42)")
     axis.legend(fontsize=8, loc="lower left")
     figure.tight_layout()
     figure.savefig(path, dpi=120)
@@ -265,7 +224,7 @@ def main():
     runs = load_json("light_more_training.json")
     seed_runs = load_json("seed_noise.json")
     write_markdown(runs, seed_runs, RESULTS_DIR / "problem4_loss.md")
-    plot_A_epochs(runs, seed_runs, FIGURES_DIR / "problem4_A_epochs.png")
+    plot_A_epochs(runs, FIGURES_DIR / "problem4_A_epochs.png")
     plot_loss_curves(runs, FIGURES_DIR / "problem4_loss_curves.png")
 
 

@@ -38,8 +38,6 @@ def plot_temperature(temperature_results, path):
     greedy_row = temperature_results["0.0"]["0"]
     greedy_broken = greedy_row["broken_share"]
 
-    for axis in (repetition_axis, broken_axis):
-        axis.axvspan(0.35, 0.65, color="tab:green", alpha=0.12)
     broken_axis.axhline(greedy_broken, color="gray", linestyle="--", label="greedy level")
 
     for temperature_label, seed_results in temperature_results.items():
@@ -63,11 +61,7 @@ def plot_temperature(temperature_results, path):
         axis.set_xticks([0.0, 0.5, 1.0, 1.5])
         axis.set_xticklabels(["0\n(greedy)", "0.5", "1.0", "1.5"])
         axis.set_xlabel("temperature")
-    figure.suptitle(
-        "At 0.5 repetition is gone while broken characters stay at greedy level;"
-        " from 1.0 they rise\n"
-        "(base model, 24 prompts, one dot per sampling seed 0/1/2)"
-    )
+    figure.suptitle("base model (seed 42), 24 prompts, one dot per sampling seed 0/1/2")
     figure.tight_layout()
     figure.savefig(path, dpi=120)
 
@@ -122,13 +116,10 @@ def plot_seed_dots(epoch_seeds, repetition_noise, path):
         1, 2, figsize=(10, 4.2), gridspec_kw={"width_ratios": [3, 2]}
     )
     draw_groups(repetition_axis, repetition_groups, "repetition", "{:.3f}")
-    repetition_axis.set_title("greedy repetition rate (200 prompts)\nbase and A ranges overlap")
+    repetition_axis.set_title("greedy repetition rate (200 prompts)")
     draw_groups(val_axis, val_loss_groups, "val_loss", "{:.3f}")
-    val_axis.set_title("val loss\nbase and A ranges are far apart")
-    figure.suptitle(
-        "20 epochs clearly lowers val loss, but repetition stays inside the seed noise"
-        " (one dot per training seed)"
-    )
+    val_axis.set_title("val loss")
+    figure.suptitle("one dot per training seed; vocabulary 1,000 tokens")
     figure.tight_layout()
     figure.savefig(path, dpi=120)
 
