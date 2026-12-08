@@ -34,9 +34,15 @@ A는 이 지점까지 base와 같은 run이라서 뺐다.
 | A | 100,000자 | 20 | 1,638,400 | 3.731 | 4.785 | 1.054 |
 | B | 1,378,687자 | 5 | 5,696,000 | 3.996 | 4.158 | 0.162 |
 
-train과 val loss 곡선 (A, B, base 끝 지점):
+A와 B를 같은 읽은 양에서 비교 (선: seed 4개 평균, 띠: seed 범위, A가 끝나는 곳까지):
 
-![loss curves](../figures/problem4_loss_curves.png)
+![A vs B val loss](../figures/problem4_A_vs_B_val.png)
+
+![A vs B gap](../figures/problem4_A_vs_B_gap.png)
+
+A의 10 epoch 이후 확대 (seed 4개):
+
+![A zoom](../figures/problem4_A_zoom.png)
 
 ## A의 epoch별 곡선 (10만 자, 20 epoch)
 

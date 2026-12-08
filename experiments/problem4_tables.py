@@ -132,9 +132,15 @@ def write_markdown(runs, seed_runs, path):
     lines.extend(
         [
             "",
-            "train과 val loss 곡선 (A, B, base 끝 지점):",
+            "A와 B를 같은 읽은 양에서 비교 (선: seed 4개 평균, 띠: seed 범위, A가 끝나는 곳까지):",
             "",
-            "![loss curves](../figures/problem4_loss_curves.png)",
+            "![A vs B val loss](../figures/problem4_A_vs_B_val.png)",
+            "",
+            "![A vs B gap](../figures/problem4_A_vs_B_gap.png)",
+            "",
+            "A의 10 epoch 이후 확대 (seed 4개):",
+            "",
+            "![A zoom](../figures/problem4_A_zoom.png)",
             "",
             "## A의 epoch별 곡선 (10만 자, 20 epoch)",
             "",
@@ -178,44 +184,96 @@ def plot_A_epochs(runs, path):
     figure.savefig(path, dpi=120)
 
 
-def plot_loss_curves(runs, path):
+def seed_curves(runs, seed_histories, name):
+    """Points per training seed for one setting: seed 42 plus seeds 1, 2, 3."""
+    curves = {"42": points_of(runs[name]["history"])}
+    for seed, row in seed_histories[name].items():
+        curves[seed] = points_of(row["history"])
+    return curves
+
+
+def band(curves, value_index):
+    """(tokens, low, mean, high) at each evaluation shared by every seed."""
+    seed_points = list(curves.values())
+    rows = []
+    for index in range(len(seed_points[0])):
+        values = [points[index][value_index] for points in seed_points]
+        tokens = seed_points[0][index][0]
+        rows.append((tokens, min(values), sum(values) / len(values), max(values)))
+    return rows
+
+
+def plot_A_zoom(runs, seed_histories, path):
+    curves = seed_curves(runs, seed_histories, "A")
+    tokens_per_epoch = runs["A"]["history"]["tokens_seen"][-1] / runs["A"]["epochs"]
+    rows = [row for row in band(curves, 2) if row[0] / tokens_per_epoch >= 10]
+    epochs = [row[0] / tokens_per_epoch for row in rows]
+    lows = [row[1] for row in rows]
+    means = [row[2] for row in rows]
+    highs = [row[3] for row in rows]
+    (final_low, final_high) = (lows[-1], highs[-1])
+
+    (figure, axis) = plt.subplots(figsize=(8, 4.2))
+    axis.axhspan(
+        final_low,
+        final_high,
+        color="gray",
+        alpha=0.15,
+        label=f"seed range at epoch 20 ({final_low:.3f}–{final_high:.3f})",
+    )
+    axis.fill_between(epochs, lows, highs, color="tab:orange", alpha=0.25, label="seed range")
+    axis.plot(epochs, means, marker="o", color="tab:orange", label="mean of 4 seeds")
+    for epoch, mean_value in zip(epochs, means, strict=True):
+        axis.annotate(
+            f"{mean_value:.3f}",
+            xy=(epoch, mean_value),
+            xytext=(0, 8),
+            textcoords="offset points",
+            fontsize=7,
+            ha="center",
+        )
+    axis.set_xlabel("epoch")
+    axis.set_ylabel("val loss")
+    axis.set_title("A (100k chars): val loss from epoch 10, training seeds 42/1/2/3")
+    axis.legend(loc="upper right", fontsize=9)
+    figure.tight_layout()
+    figure.savefig(path, dpi=120)
+
+
+def plot_A_vs_B(runs, seed_histories, value, path):
+    """value "val": val loss. value "gap": val loss - train loss. Up to A's last token."""
     colors = {"A": "tab:orange", "B": "tab:green"}
     labels = {"A": "A: 100k chars, 20 epochs", "B": "B: 1.38M chars, 5 epochs"}
-    (figure, axis) = plt.subplots(figsize=(8, 4.5))
+    a_end = runs["A"]["history"]["tokens_seen"][-1]
+    (figure, axis) = plt.subplots(figsize=(8, 4.2))
     for name in ["A", "B"]:
-        points = points_of(runs[name]["history"])
-        tokens = [point[0] for point in points]
-        train_losses = [point[1] for point in points]
-        val_losses = [point[2] for point in points]
-        axis.plot(tokens, val_losses, color=colors[name], label=f"{labels[name]}, val")
-        axis.plot(
+        curves = seed_curves(runs, seed_histories, name)
+        if value == "val":
+            rows = band(curves, 2)
+        else:
+            gap_curves = {}
+            for seed, points in curves.items():
+                gap_curves[seed] = [(t, 0.0, val - train) for (t, train, val) in points]
+            rows = band(gap_curves, 2)
+        rows = [row for row in rows if row[0] <= a_end]
+        tokens = [row[0] / 1e6 for row in rows]
+        axis.fill_between(
             tokens,
-            train_losses,
+            [row[1] for row in rows],
+            [row[3] for row in rows],
             color=colors[name],
-            linestyle="--",
-            alpha=0.6,
-            label=f"{labels[name]}, train",
+            alpha=0.2,
         )
-    (base_tokens, _, base_val) = points_of(runs["base"]["history"])[-1]
-    axis.scatter(
-        [base_tokens], [base_val], color="black", zorder=3, label="base end (5 epochs), val"
-    )
-
-    for matched_tokens in [MATCHED_TOKENS, LATER_MATCHED_TOKENS]:
-        axis.axvline(matched_tokens, color="gray", linestyle=":", linewidth=0.8)
-        axis.annotate(
-            f"{matched_tokens:,} tokens",
-            xy=(matched_tokens, 6.3),
-            xytext=(4, 0),
-            textcoords="offset points",
-            fontsize=8,
-            color="gray",
-        )
-    axis.set_xscale("log")
-    axis.set_xlabel("tokens seen (log scale)")
-    axis.set_ylabel("loss")
-    axis.set_title("Light: train and val loss by tokens seen (seed 42)")
-    axis.legend(fontsize=8, loc="lower left")
+        axis.plot(tokens, [row[2] for row in rows], color=colors[name], label=labels[name])
+    axis.set_xlabel("tokens seen (millions)")
+    if value == "val":
+        axis.set_ylabel("val loss")
+        axis.set_title("val loss by tokens seen (line: mean of 4 seeds, band: seed range)")
+    else:
+        axis.axhline(0, color="gray", linewidth=0.8)
+        axis.set_ylabel("val loss - train loss")
+        axis.set_title("val loss - train loss by tokens seen (mean of 4 seeds, seed range)")
+    axis.legend(loc="best", fontsize=9)
     figure.tight_layout()
     figure.savefig(path, dpi=120)
 
@@ -223,9 +281,12 @@ def plot_loss_curves(runs, path):
 def main():
     runs = load_json("light_more_training.json")
     seed_runs = load_json("seed_noise.json")
+    seed_histories = load_json("seed_histories.json")
     write_markdown(runs, seed_runs, RESULTS_DIR / "problem4_loss.md")
     plot_A_epochs(runs, FIGURES_DIR / "problem4_A_epochs.png")
-    plot_loss_curves(runs, FIGURES_DIR / "problem4_loss_curves.png")
+    plot_A_zoom(runs, seed_histories, FIGURES_DIR / "problem4_A_zoom.png")
+    plot_A_vs_B(runs, seed_histories, "val", FIGURES_DIR / "problem4_A_vs_B_val.png")
+    plot_A_vs_B(runs, seed_histories, "gap", FIGURES_DIR / "problem4_A_vs_B_gap.png")
 
 
 if __name__ == "__main__":
