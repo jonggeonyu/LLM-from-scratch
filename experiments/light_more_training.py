@@ -107,8 +107,8 @@ def evaluate(model, train_loader, val_loader):
     return (train_loss, val_loss)
 
 
-def train_run(name, settings, train_loader, val_loader):
-    set_seed(42)
+def train_run(name, settings, train_loader, val_loader, seed=42):
+    set_seed(seed)
     model = GPTModel(LIGHT_CONFIG)
     optimizer = torch.optim.AdamW(
         model.parameters(),
