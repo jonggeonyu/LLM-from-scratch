@@ -38,7 +38,9 @@ class LayerNorm(nn.Module):
         - 분산은 unbiased=False (편향 분산)를 씁니다. nn.LayerNorm과 수치를 맞추기 위함입니다.
         - `return x`로 두면 shape 테스트는 통과하지만 평균/표준편차 테스트에서 잡힙니다.
         """
-        raise NotImplementedError("LayerNorm.forward를 구현하세요.")
+        mean = x.mean(dim=-1, keepdim=True)
+        var = x.var(dim=-1, keepdim=True, unbiased=False)
+        return self.scale * (x - mean) / torch.sqrt(var + self.eps) + self.shift
 
 
 class GELU(nn.Module):
@@ -66,7 +68,11 @@ class FeedForward(nn.Module):
         #
         # 각 token 벡터를 독립적으로 4배 크기로 확장하고, 비선형 변환한 뒤, 원래 크기로 줄입니다.
         # 활성화 함수를 빼면 두 Linear가 하나의 선형 변환이 되어 비선형성 테스트에서 잡힙니다.
-        raise NotImplementedError("FeedForward.__init__에서 self.layers를 정의하세요.")
+        self.layers = nn.Sequential(
+            nn.Linear(cfg["emb_dim"], 4 * cfg["emb_dim"]),
+            GELU(),
+            nn.Linear(4 * cfg["emb_dim"], cfg["emb_dim"]),
+        )
 
     def forward(self, x):
         return self.layers(x)
@@ -98,7 +104,19 @@ class TransformerBlock(nn.Module):
         각 경로에 들어가기 직전의 x를 shortcut으로 보관했다가 마지막에 더합니다.
         shortcut을 빼도 shape 테스트는 통과하지만 residual 테스트에서 잡힙니다.
         """
-        raise NotImplementedError("TransformerBlock.forward를 구현하세요.")
+        input_before_attention = x
+        normalized = self.norm1(x)
+        attention_output = self.att(normalized)
+        attention_output = self.drop_shortcut(attention_output)
+        x = input_before_attention + attention_output
+
+        input_before_ff = x
+        normalized = self.norm2(x)
+        ff_output = self.ff(normalized)
+        ff_output = self.drop_shortcut(ff_output)
+        x = input_before_ff + ff_output
+
+        return x
 
 
 class GPTModel(nn.Module):
