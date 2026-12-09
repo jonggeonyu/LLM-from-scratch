@@ -1,0 +1,25 @@
+{
+  "summary": {
+    "steps_per_epoch": 721
+  },
+  "rows": [
+    {
+      "step": 0,
+      "epoch": 0.0,
+      "tokens_seen": 0,
+      "train_loss": "",
+      "val_loss": 5.158772759139538,
+      "bits_per_byte": 1.6562155215696246,
+      "train_seconds": 0.0
+    },
+    {
+      "step": 89,
+      "epoch": 0.12343966712898752,
+      "tokens_seen": 91136,
+      "train_loss": "4.884",
+      "val_loss": 4.69756199605763,
+      "bits_per_byte": 1.5081445635732817,
+      "train_seconds": 1821.741870880127
+    }
+  ]
+}

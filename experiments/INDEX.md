@@ -28,6 +28,7 @@
 - Problem 2 질문 3개의 출력(판정 전): [results/kogpt2_problem2.md](results/kogpt2_problem2.md) § 출력
 - 왜 KoGPT2를 가져왔나, 이야기 초안과 eos 실험 설계: [logs/2026-12-10-stage2-v1.md](logs/2026-12-10-stage2-v1.md)
 - NSMC val bits per byte, Light, Basic, KoGPT2: [results/kogpt2_bits_per_byte.md](results/kogpt2_bits_per_byte.md)
+- KoGPT2를 NSMC 리뷰로 더 학습(transfer learning, 0.12 epoch): [results/kogpt2_nsmc_transfer.md](results/kogpt2_nsmc_transfer.md)
 
 ## 3단계: 대화가 되게 하기 (남음)
 
