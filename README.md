@@ -72,8 +72,6 @@
 
 +) repetition rate가 dropout을 따라 움직이는 이유는 찾지 못했다. 재 본 원인 후보 여섯 가지: [docs/repetition-rate-causes.md](docs/repetition-rate-causes.md)
 
-+) 모델을 키우니 학습 시간이 B의 약 5배(7–8분 → 39분)가 들었다. 한 번 더 키우는 비용은 우리 compute budget을 넘는다. 그렇다면 parameter 수와 dataset size를 끝까지 키운 모델은 네 Problem을 고칠까? pretraining을 마친 KoGPT2로 확인했다.
-
 <br>
 
 # stage 1을 거친 모델
