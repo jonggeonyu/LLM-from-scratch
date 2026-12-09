@@ -98,7 +98,12 @@ def plot_sentence(path):
                 )
             x += width + 0.18
         axis.text(
-            x + 0.4, row, f"깨진 글자 {broken_chars}자", va="center", fontsize=10, color="gray"
+            x + 0.4,
+            row,
+            f"multi-token character {broken_chars}자",
+            va="center",
+            fontsize=10,
+            color="gray",
         )
         right_edge = max(right_edge, x + 3.2)
     axis.set_xlim(0, right_edge)
@@ -108,7 +113,7 @@ def plot_sentence(path):
     figure.text(
         0.01,
         0.01,
-        "칸 하나 = token 하나. 칸 하나만으로 글자가 되지 않으면 �로 보인다. 10만 자로 만든 vocab.",
+        "칸 하나 = token 하나. 빨간 칸 = fragment token(따로 풀면 �). 10만 자로 만든 vocab.",
         fontsize=9,
         color="gray",
     )
@@ -125,9 +130,9 @@ def plot_broken_share(fragments, path):
     bars = axis.bar(labels, shares, color=["tab:gray", "tab:blue", "tab:gray"], width=0.55)
     for bar, share in zip(bars, shares, strict=True):
         axis.text(bar.get_x() + bar.get_width() / 2, share + 0.003, f"{share:.3f}", ha="center")
-    axis.set_ylabel("깨진 글자의 비율")
+    axis.set_ylabel("multi-token character 비율")
     axis.set_ylim(0, 0.2)
-    axis.set_title("학습에 쓰지 않은 리뷰 9.6만 자에서 깨진 글자의 비율", loc="left")
+    axis.set_title("학습에 쓰지 않은 리뷰 9.6만 자의 multi-token character 비율", loc="left")
     kogpt2 = fragments["runs"]["KoGPT2"]["val"]
     figure.text(
         0.01,
@@ -154,12 +159,55 @@ def plot_vocab_sweep(sweep, path):
     axis.set_xticks(sizes, [f"{size:,}" for size in sizes])
     axis.minorticks_off()
     axis.set_xlabel("vocab size (로그 눈금)")
-    axis.set_ylabel("깨진 글자의 비율")
+    axis.set_ylabel("multi-token character 비율")
     axis.set_ylim(bottom=0)
-    axis.set_title("vocab size별, 학습에 쓰지 않은 리뷰 9.6만 자에서 깨진 글자의 비율", loc="left")
+    axis.set_title(
+        "vocab size별, 학습에 쓰지 않은 리뷰 9.6만 자의 multi-token character 비율", loc="left"
+    )
     axis.legend()
     axis.grid(alpha=0.3)
     figure.tight_layout()
+    figure.savefig(path, dpi=150)
+    plt.close(figure)
+
+
+def mean(values):
+    return sum(values) / len(values)
+
+
+def plot_model_broken(results, path):
+    """Two panels, one dot per training seed: fragment tokens and broken characters."""
+    groups = [
+        ("base", "base\n10만 자 · 5 epoch"),
+        ("A", "A\n10만 자 · 20 epoch"),
+        ("B", "B\n138만 자 · 5 epoch"),
+    ]
+    panels = [
+        (
+            "fragment_token_share",
+            "fragment token 비율\n(모델이 낸 token 중 혼자서는 글자가 안 되는 token)",
+        ),
+        ("broken_share", "broken character 비율\n(모델이 낸 글자 중 화면에 찍힌 �)"),
+    ]
+    figure, axes = plt.subplots(1, 2, figsize=(10, 4.5))
+    for axis, (key, title) in zip(axes, panels, strict=True):
+        for x, (group, _) in enumerate(groups):
+            values = [row[key] for row in results[group].values()]
+            axis.scatter([x] * len(values), values, color="tab:blue", alpha=0.7, zorder=3)
+            axis.hlines(mean(values), x - 0.2, x + 0.2, color="black", linewidth=2, zorder=2)
+        axis.set_xticks(range(len(groups)), [label for _, label in groups])
+        axis.set_xlim(-0.5, len(groups) - 0.5)
+        axis.set_ylim(bottom=0)
+        axis.set_title(title, loc="left", fontsize=11)
+        axis.grid(axis="y", alpha=0.3)
+    figure.text(
+        0.01,
+        0.01,
+        "점 = 학습 seed 하나(42, 1, 2, 3), 가로선 = 평균. 모두 vocab size 1,000, greedy, prompt 200개.",
+        fontsize=9,
+        color="gray",
+    )
+    figure.tight_layout(rect=(0, 0.04, 1, 1))
     figure.savefig(path, dpi=150)
     plt.close(figure)
 
@@ -174,6 +222,10 @@ def main():
         sweep = json.loads(sweep_path.read_text(encoding="utf-8"))
         if len(sweep) == 2:
             plot_vocab_sweep(sweep, FIGURES_DIR / "problem1_vocab_sweep.png")
+    model_path = RESULTS_DIR / "problem1_model_broken.json"
+    if model_path.exists():
+        model_results = json.loads(model_path.read_text(encoding="utf-8"))
+        plot_model_broken(model_results, FIGURES_DIR / "problem1_model_broken.png")
 
 
 if __name__ == "__main__":

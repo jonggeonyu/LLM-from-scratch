@@ -51,16 +51,16 @@ CHECKPOINTS = {
 
 def write_markdown(results, path):
     lines = [
-        "# 학습량에 따른 출력의 깨진 글자 비율 (Problem 1, 모델 쪽)",
+        "# tokens seen에 따른 출력의 broken character 비율 (Problem 1, 모델 쪽)",
         "",
         "`experiments/problem1_model_broken.py`가 잰 값이다. 모두 Light tokenizer(vocab size 1,000).",
         "greedy, 새 token 40개, 학습에 쓰지 않은 리뷰(val) 첫머리 prompt 200개.",
-        "깨진 글자 비율: 새로 나온 글자 중 `�`의 비율, prompt별로 잰 뒤 평균.",
+        "broken character 비율: 새로 나온 글자 중 `�`의 비율, prompt별로 잰 뒤 평균.",
         "base: 10만 자 5 epoch, A: 10만 자 20 epoch, B: 138만 자 5 epoch.",
         "",
-        "조각 token 비율: 새로 나온 token 중, 혼자서는 글자가 되지 않는 token의 비율.",
+        "fragment token 비율: 새로 나온 token 중 fragment token의 비율.",
         "",
-        "| 설정 | seed | 깨진 글자 비율 | `�`가 하나라도 나온 prompt | 조각 token 비율 |",
+        "| 설정 | seed | broken character 비율 | `�`가 하나라도 나온 prompt | fragment token 비율 |",
         "|---|---|---:|---:|---:|",
     ]
     for group, seeds in results.items():
@@ -70,7 +70,11 @@ def write_markdown(results, path):
                 f"| {row['prompts_with_broken']}/{PROMPT_COUNT} | {row['fragment_token_share']:.3f} |"
             )
     lines.extend(
-        ["", "| 설정 | 깨진 글자 범위 | 평균 | 조각 token 범위 | 평균 |", "|---|---|---:|---|---:|"]
+        [
+            "",
+            "| 설정 | broken character 범위 | 평균 | fragment token 범위 | 평균 |",
+            "|---|---|---:|---|---:|",
+        ]
     )
     for group, seeds in results.items():
         broken = [row["broken_share"] for row in seeds.values()]

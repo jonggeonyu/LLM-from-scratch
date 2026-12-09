@@ -1,4 +1,4 @@
-# vocab size별 깨진 글자의 비율 (tokenizer만)
+# vocab size별 multi-token character 비율 (tokenizer만)
 
 `experiments/problem1_vocab_sweep.py`가 잰 값이다. val 리뷰 전체, 공백을 뺀 글자.
 
