@@ -111,7 +111,8 @@ def plot_seed_repetition(by_setting, path):
             values,
             marker="o",
             markersize=8,
-            linestyle="none",
+            linestyle="-",
+            linewidth=1.2,
             color=GROUP_COLORS[name],
             label=labels[name],
         )
