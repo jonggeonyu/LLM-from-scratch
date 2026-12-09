@@ -18,6 +18,8 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.lines import Line2D  # noqa: E402
+from matplotlib.patches import Patch  # noqa: E402
 
 EXPERIMENTS = Path(__file__).resolve().parent
 RESULTS_DIR = EXPERIMENTS / "results"
@@ -90,23 +92,29 @@ def plot(path):
     labels = [label for _, label, _ in CHANGES]
     colors = ["dimgray"] * 4 + ["tab:green"]
     figure, axes = plt.subplots(2, 1, figsize=(8, 8.4))
+    band_handle = Patch(color="lightgray", label="기준 seed 4개가 나온 범위")
+    range_handle = Line2D([], [], color="black", linewidth=1.5, label="이 설정 seed 4개가 나온 범위")
     for axis, (key, title) in zip(axes, panels, strict=True):
-        for x, (_, _, baseline) in enumerate(CHANGES):
-            seeds = base[baseline][key]
-            low = min(seeds) - mean(seeds)
-            high = max(seeds) - mean(seeds)
+        deltas = []
+        for x, (run, _, baseline) in enumerate(CHANGES):
+            base_seeds = base[baseline][key]
+            base_mean = mean(base_seeds)
+            low = min(base_seeds) - base_mean
+            high = max(base_seeds) - base_mean
             axis.bar(x, high - low, bottom=low, width=0.9, color="lightgray", zorder=1)
-        deltas = [mean(runs[run][key]) - mean(base[baseline][key]) for run, _, baseline in CHANGES]
-        bars = axis.bar(range(len(CHANGES)), deltas, color=colors, width=0.6, zorder=3)
-        # The y axis is inverted below, so a positive (worse) bar grows downward on screen.
-        for bar, delta in zip(bars, deltas, strict=True):
+            run_seeds = runs[run][key]
+            axis.vlines(
+                x, min(run_seeds) - base_mean, max(run_seeds) - base_mean,
+                color="black", linewidth=1.5, zorder=5,
+            )
+            deltas.append(mean(run_seeds) - base_mean)
+        axis.bar(range(len(CHANGES)), deltas, color=colors, width=0.6, zorder=3)
+        for x, delta in enumerate(deltas):
             axis.annotate(
                 f"{delta:+.2f}",
-                (bar.get_x() + bar.get_width() / 2, delta),
-                xytext=(0, -4 if delta >= 0 else 4),
-                textcoords="offset points",
-                ha="center",
-                va="top" if delta >= 0 else "bottom",
+                (x + 0.32, delta),
+                ha="left",
+                va="center",
                 fontsize=10,
             )
         axis.axhline(0, color="black", linewidth=1, zorder=4)
@@ -114,11 +122,13 @@ def plot(path):
         axis.set_title(title, loc="left", fontsize=11)
         axis.grid(axis="y", alpha=0.3, zorder=0)
         axis.margins(y=0.15)
+        # Inverted so that the better side (lower val loss, less repetition) is up.
         axis.invert_yaxis()
+    axes[0].legend(handles=[band_handle, range_handle], loc="upper left", fontsize=9)
     figure.text(
         0.01,
         0.01,
-        "막대 = seed 평균 − 기준의 seed 평균. 옅은 회색 띠 = 기준의 seed 범위(seed spread).\n"
+        "막대 = seed 평균 − 기준의 seed 평균.\n"
         "기준(0): 회색 막대는 A(10만 자, 20 epoch, dropout 0.1), 초록 막대는 B(138만 자, 5 epoch).",
         fontsize=9,
         color="gray",
