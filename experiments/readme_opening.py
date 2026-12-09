@@ -12,6 +12,7 @@ Writes experiments/figures/readme_opening.png.
 """
 
 import html
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -23,7 +24,8 @@ SITE = HERE.parents[2] / "benjohnbill.github.io" / "assets"
 MODEL_NOTE = "Day 8 Light · parameter 660,224 · NSMC 리뷰 10만 자 · 5 epoch"
 WIDTH = 900
 
-# Each line is a list of (text, problem number or None). Numbered pieces are tinted and tagged.
+# Each line is a list of (text, problem number or None) or (text, number, show_number).
+# Numbered pieces are tinted; show_number False tints a piece without its circled number.
 LINES = [
     [("> 너는 어떤 걸로 학습된 모델이니?", None)],
     [
@@ -64,8 +66,7 @@ LINES = [
         ("는", None),
     ],
 ]
-NUMBERS = {1: "①", 2: "②", 3: "③", 4: "④"}
-DIM_PREFIXES = ("next-token", "20 tokens", "12 tokens")
+DIM_LINE = re.compile(r"\s*(next-token|\d+ tokens:)")
 
 PAGE = """<!doctype html><meta charset="utf-8">
 <link rel="stylesheet" href="{site}/site.css">
@@ -80,36 +81,50 @@ body {{ padding: 4px 30px 40px; width: {width}px; box-sizing: border-box; }}
 .win pre.hl {{ font-size: 16px; color: #5c6166; }}
 .dim {{ color: #8a9199; }}
 .prompt {{ color: #3f3f3f; font-weight: 700; }}
-.num {{ color: var(--ayu-light-keyword); font-weight: 700; font-size: 17px; margin-left: 2px; }}
+.num {{ display: inline-block; box-sizing: border-box; width: 16px; height: 16px; margin-left: 3px;
+  border: 1.3px solid var(--ayu-light-keyword); border-radius: 50%; color: var(--ayu-light-keyword);
+  font: 700 10px/13.4px "DejaVu Sans", sans-serif; text-align: center; vertical-align: 1px; }}
 .foot {{ text-align: right; color: #8a9199; font: 13px/1.4 var(--font-block); padding: 0 1.2rem .8rem; }}
 </style>
 <div class="win"><div class="bar"><div class="lights"><i></i><i></i><i></i></div>
-<div class="source">python experiments/try_model.py</div></div>
+<div class="source">{source}</div></div>
 <pre class="hl"><code>{code}</code></pre><div class="foot">{note}</div></div>
 """
 
 
-def render_line(pieces):
-    whole = "".join(text for text, _ in pieces)
-    if whole.startswith(">"):
-        return f'<span class="prompt">{html.escape(whole)}</span>'
-    if whole.strip().startswith(DIM_PREFIXES):
-        return f'<span class="dim">{html.escape(whole)}</span>'
+def render_pieces(pieces):
     parts = []
-    for text, number in pieces:
+    for piece in pieces:
+        (text, number) = piece[:2]
+        show_number = len(piece) < 3 or piece[2]
         if number is None:
             parts.append(html.escape(text))
+        elif show_number:
+            parts.append(f'<mark>{html.escape(text)}</mark><span class="num">{number}</span>')
         else:
-            parts.append(
-                f'<mark>{html.escape(text)}</mark><span class="num">{NUMBERS[number]}</span>'
-            )
+            parts.append(f"<mark>{html.escape(text)}</mark>")
     return "".join(parts)
 
 
-def main():
-    path = HERE / "figures" / "readme_opening.png"
-    code = "\n".join(render_line(line) for line in LINES)
-    page = PAGE.format(site=SITE.as_uri(), width=WIDTH, code=code, note=html.escape(MODEL_NOTE))
+def render_line(pieces):
+    whole = "".join(piece[0] for piece in pieces)
+    if whole.startswith(">"):
+        return f'<span class="prompt">{html.escape(whole)}</span>'
+    if DIM_LINE.match(whole):
+        return f'<span class="dim">{render_pieces(pieces)}</span>'
+    return render_pieces(pieces)
+
+
+def draw_window(lines, note, source, path):
+    """Draw lines in the code window and save a trimmed PNG at path."""
+    code = "\n".join(render_line(line) for line in lines)
+    page = PAGE.format(
+        site=SITE.as_uri(),
+        width=WIDTH,
+        source=html.escape(source),
+        code=code,
+        note=html.escape(note),
+    )
     with tempfile.TemporaryDirectory() as folder:
         page_path = Path(folder) / "window.html"
         page_path.write_text(page, encoding="utf-8")
@@ -125,6 +140,15 @@ def main():
     margin = 12
     image.crop((max(0, left - margin), max(0, top - margin), right + margin, bottom + margin)).save(
         path
+    )
+
+
+def main():
+    draw_window(
+        LINES,
+        MODEL_NOTE,
+        "python experiments/try_model.py",
+        HERE / "figures" / "readme_opening.png",
     )
 
 

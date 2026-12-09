@@ -76,6 +76,19 @@
 
 # stage 1을 거친 모델
 
+<img src="experiments/figures/readme_stage1_model.png" width="100%" alt="Basic 모델의 터미널 출력. 처음 본 출력과 같은 두 질문에 greedy와 temperature 0.5로 답한다. ① 질문의 fragment token, ② 질문과 상관없는 리뷰, ③ 반복되는 '정말 재미있어요', ④ 1등 후보 3.4%에 번호가 붙어 있다">
+
+<table>
+<tr>
+<td width="50%" valign="top"><h3>① 글자가 깨진다</h3><code>vocab_size</code> 1,000 → 3,000. 질문의 fragment token이 10개 → 2개로 줄었고, 출력에 깨진 글자가 없다.</td>
+<td width="50%" valign="top"><h3>② 질문에 답하지 않는다</h3>그대로다. 리뷰로만 학습했으니 리뷰를 이어 쓴다. stage 2, 3에서 다룬다.</td>
+</tr>
+<tr>
+<td valign="top"><h3>③ 같은 말을 반복한다</h3>greedy는 아직 "정말 재미있어요"를 되풀이한다. temperature 0.5에서는 되풀이가 사라진다.</td>
+<td valign="top"><h3>④ 다음 token을 못 맞힌다</h3>1등 후보 1.5% → 3.4%. bits per byte 2.673 → 1.910. 같은 몸통의 stage 1 bigger(1.897)와 거의 같다.</td>
+</tr>
+</table>
+
 <br>
 
 # stage 2: KoGPT2

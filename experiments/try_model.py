@@ -4,12 +4,21 @@ Run from the repository root after the notebook has saved a checkpoint:
 
     python experiments/try_model.py            # Light (data/light_ckpt.pth)
     python experiments/try_model.py --scale smoke
+    python experiments/try_model.py --scale basic   # data/exp_basic.pth (experiments/basic_run.py)
 
 At the prompt, type a sentence, or one of these commands:
 
     :t 0.8   temperature (0 = greedy)      :k 20   top-k (0 = off)
     :n 40    number of new tokens          :s 3    samples per sentence
     :q       quit
+
+--seed N sets the sampling seed before every generation, so a sampled output can be repeated.
+
+Sentences on the command line run without the prompt, once per temperature, then exit:
+
+    python experiments/try_model.py "안녕?" --scale basic --seed 0 --temperatures 0 0.5
+
+The next-token table uses the first temperature.
 """
 
 import argparse
@@ -22,13 +31,21 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from bpe import BPETokenizer  # noqa: E402
-from configs import LIGHT_CONFIG, LIGHT_DATA, SMOKE_CONFIG, SMOKE_DATA  # noqa: E402
+from configs import (  # noqa: E402
+    BASIC_CONFIG,
+    BASIC_DATA,
+    LIGHT_CONFIG,
+    LIGHT_DATA,
+    SMOKE_CONFIG,
+    SMOKE_DATA,
+)
 from model import GPTModel  # noqa: E402
 from train import generate, load_checkpoint  # noqa: E402
 
 SCALES = {
     "smoke": (SMOKE_CONFIG, SMOKE_DATA, "data/smoke_ckpt.pth"),
     "light": (LIGHT_CONFIG, LIGHT_DATA, "data/light_ckpt.pth"),
+    "basic": (BASIC_CONFIG, BASIC_DATA, "data/exp_basic.pth"),
 }
 
 
@@ -67,15 +84,62 @@ def print_next_token_table(model, tokenizer, prompt_ids, context_length, tempera
         print(f"    {probability:6.1%}  {show_token(tokenizer, token_id)}")
 
 
+def continue_ids(model, prompt_ids, context_length, temperature, top_k, new_tokens):
+    """Token IDs of the prompt followed by new_tokens generated ones."""
+    output_ids = generate(
+        model,
+        torch.tensor([prompt_ids]),
+        new_tokens,
+        context_length,
+        temperature=temperature,
+        top_k=top_k,
+    )
+    return output_ids[0].tolist()
+
+
+def print_prompt_tokens(tokenizer, prompt_ids):
+    shown = ", ".join(show_token(tokenizer, i) for i in prompt_ids)
+    print(f"  {len(prompt_ids)} tokens: [{shown}]")
+
+
+def output_label(temperature):
+    if temperature == 0:
+        return "greedy"
+    else:
+        return f"t={temperature:g}"
+
+
+def run_sentences(model, tokenizer, context_length, sentences, temperatures, seed):
+    for sentence in sentences:
+        print(f"\n> {sentence}")
+        prompt_ids = tokenizer.encode(sentence)
+        print_prompt_tokens(tokenizer, prompt_ids)
+        print_next_token_table(model, tokenizer, prompt_ids, context_length, temperatures[0])
+        for temperature in temperatures:
+            if seed is not None:
+                torch.manual_seed(seed)
+            ids = continue_ids(model, prompt_ids, context_length, temperature, None, 40)
+            print(f"  ({output_label(temperature)}) {tokenizer.decode(ids)}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--scale", choices=sorted(SCALES), default="light")
+    parser.add_argument("--seed", type=int)
+    parser.add_argument("--temperatures", type=float, nargs="+", default=[0.0])
+    parser.add_argument("sentences", nargs="*")
     args = parser.parse_args()
 
     (model, tokenizer, config) = load_model(args.scale)
     context_length = config["context_length"]
-    settings = {"temperature": 0.0, "top_k": 0, "new_tokens": 40, "samples": 1}
     print(f"{args.scale}: vocab {config['vocab_size']}, context {context_length}")
+    if args.sentences:
+        run_sentences(
+            model, tokenizer, context_length, args.sentences, args.temperatures, args.seed
+        )
+        return
+
+    settings = {"temperature": args.temperatures[0], "top_k": 0, "new_tokens": 40, "samples": 1}
     print("commands: :t temperature  :k top-k  :n new tokens  :s samples  :q quit")
 
     while True:
@@ -106,7 +170,7 @@ def main():
             continue
 
         prompt_ids = tokenizer.encode(line)
-        print(f"  {len(prompt_ids)} tokens: {[show_token(tokenizer, i) for i in prompt_ids]}")
+        print_prompt_tokens(tokenizer, prompt_ids)
         print_next_token_table(
             model, tokenizer, prompt_ids, context_length, settings["temperature"]
         )
@@ -115,18 +179,18 @@ def main():
             top_k = settings["top_k"]
         else:
             top_k = None
+        if args.seed is not None:
+            torch.manual_seed(args.seed)
         for sample_number in range(settings["samples"]):
-            idx = torch.tensor([prompt_ids])
-            output_ids = generate(
+            ids = continue_ids(
                 model,
-                idx,
-                settings["new_tokens"],
+                prompt_ids,
                 context_length,
-                temperature=settings["temperature"],
-                top_k=top_k,
+                settings["temperature"],
+                top_k,
+                settings["new_tokens"],
             )
-            text = tokenizer.decode(output_ids[0].tolist())
-            print(f"  ({sample_number + 1}) {text}")
+            print(f"  ({sample_number + 1}) {tokenizer.decode(ids)}")
 
 
 if __name__ == "__main__":
