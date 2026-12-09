@@ -82,6 +82,10 @@ B 설정(138만 자, 5 epoch)에서 emb 128 → 192, head 4 → 6, 층 2 → 4�
 | val loss | 4.120–4.158 | 3.835–3.841 |
 | repetition rate | 0.168–0.342 | 0.279–0.474 |
 
+사이 크기 네 개(86만, 106만, 129만, 173만)를 seed 42 하나씩 더 학습했다(`experiments/model_size_sweep.py`, 기록: [../experiments/logs/2026-12-10-model-size.md](../experiments/logs/2026-12-10-model-size.md)).
+
+<img src="../experiments/figures/model_size.png" width="720" alt="parameter 수에 따른 val loss, 66만에서 217만까지 여섯 점">
+
 - **val loss −0.30:** seed 4개 모두 B보다 낮았다. 다섯 설정 중 val loss를 크게 낮춘 것은 이것뿐이다.
 - **repetition rate +0.13:** 두 범위가 겹쳐서 달라졌다고 말할 수 없다.
 

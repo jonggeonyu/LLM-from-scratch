@@ -77,6 +77,8 @@
 
 </details>
 
+<img src="experiments/figures/model_size.png" width="720" alt="parameter 수에 따른 val loss, 66만에서 217만까지 여섯 점">
+
 <br>
 
 # stage 1을 거친 모델
