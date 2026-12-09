@@ -78,7 +78,7 @@ PAGE = """<!doctype html><meta charset="utf-8">
 :root {{ color-scheme: light; }}
 html, body {{ margin: 0; background: #fff; }}
 body {{ padding: 4px 30px 40px; width: {width}px; box-sizing: border-box; }}
-.win pre.hl {{ font-size: 16px; color: #5c6166; }}
+.win pre.hl {{ font-size: 16px; color: #5c6166; word-break: keep-all; overflow-wrap: break-word; }}
 .dim {{ color: #8a9199; }}
 .prompt {{ color: #3f3f3f; font-weight: 700; }}
 .num {{ display: inline-block; box-sizing: border-box; width: 16px; height: 16px; margin-left: 3px;

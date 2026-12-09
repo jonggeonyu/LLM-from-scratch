@@ -41,11 +41,11 @@ MARKS = [
 ]
 
 
-def captured_output():
+def captured_output(scale):
     # One token at a time gains nothing from more threads, and one thread leaves the other
     # cores to any training that runs at the same time.
     torch.set_num_threads(1)
-    (model, tokenizer, config) = load_model("basic")
+    (model, tokenizer, config) = load_model(scale)
     buffer = io.StringIO()
     with contextlib.redirect_stdout(buffer):
         run_sentences(model, tokenizer, config["context_length"], SENTENCES, TEMPERATURES, SEED)
@@ -99,8 +99,8 @@ def marked(line, marks):
     return pieces
 
 
-def mark_block(sentence, lines):
-    marks = [mark for mark in MARKS if mark[0] == sentence]
+def mark_block(sentence, lines, all_marks):
+    marks = [mark for mark in all_marks if mark[0] == sentence]
     last_line = {}
     for _, text, _, where in marks:
         if where == "last":
@@ -115,16 +115,23 @@ def mark_block(sentence, lines):
     return result
 
 
-def main():
-    blocks = window_lines(captured_output())
-    for _, text, _, _ in MARKS:
+def draw_model_window(scale, marks, note, command, path):
+    """The terminal window of try_model.py for SENTENCES, with the Problem marks, saved at path."""
+    blocks = window_lines(captured_output(scale))
+    for _, text, _, _ in marks:
         assert any(text in line for lines in blocks.values() for line in lines), text
     lines = []
     for sentence in SENTENCES:
         if lines:
             lines.append([("", None)])
-        lines.extend(mark_block(sentence, blocks[sentence]))
-    draw_window(lines, MODEL_NOTE, COMMAND, HERE / "figures" / "readme_stage1_model.png")
+        lines.extend(mark_block(sentence, blocks[sentence], marks))
+    draw_window(lines, note, command, path)
+
+
+def main():
+    draw_model_window(
+        "basic", MARKS, MODEL_NOTE, COMMAND, HERE / "figures" / "readme_stage1_model.png"
+    )
 
 
 if __name__ == "__main__":

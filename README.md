@@ -72,7 +72,7 @@
 
 **결론:** dropout은 0.2에서 val loss가 가장 낮았지만, 0.1보다 0.02 낮은 데 그쳤다. dropout을 줄일수록 repetition rate가 내려갔지만, 가장 낮은 0은 학습 글을 외운 모델이었다(overfitting). LayerNorm과 shortcut은 끄면 val loss가 나빠졌다. val loss를 크게 낮춘 것은 모델을 키운 것(parameter 66만 → 217만, −0.30)뿐이고, 이때 repetition rate는 seed 범위가 B와 겹쳐서 달라졌다고 말할 수 없다.
 
-+) 모델을 키우니 학습 시간이 B의 약 5배(7–8분 → 39분)가 들었다. 한 번 더 키우는 비용은 우리 compute budget을 넘는다. 그래서 pretraining을 이미 마친 KoGPT2로 넘어간다.
++) 모델을 키우니 학습 시간이 B의 약 5배(7–8분 → 39분)가 들었다. 한 번 더 키우는 비용은 우리 compute budget을 넘는다. 그렇다면 parameter 수와 dataset size를 끝까지 키운 모델은 네 Problem을 고칠까? pretraining을 마친 KoGPT2로 확인했다.
 
 <br>
 
@@ -94,6 +94,33 @@
 <br>
 
 # stage 2: KoGPT2
+
+## KoGPT2 그대로
+
+KoGPT2의 parameter를 우리 `GPTModel`에 그대로 넣었다(`experiments/kogpt2_load.py`). Hugging Face 원본과 logits 차이는 1.05e-05다.
+
+<img src="experiments/figures/readme_stage2_kogpt2.png" width="100%" alt="KoGPT2의 터미널 출력. 앞 두 그림과 같은 두 질문에 greedy와 temperature 0.5로 답한다. ① 글자를 통째로 담은 token, ② 질문과 상관없는 해시태그, ③ 되풀이되는 '그럼, 그건 뭐지?', ④ 1등 후보 29.6%에 번호가 붙어 있다">
+
+<table>
+<tr>
+<td width="50%" valign="top"><h3>① 글자가 깨진다</h3>깨진 글자가 없다. KoGPT2 vocabulary에는 byte token이 없어서, 글자를 byte로 쪼개지 않는다.</td>
+<td width="50%" valign="top"><h3>② 질문에 답하지 않는다</h3>여전히 답하지 않는다. 질문을 따옴표 속 대사로 읽고(1등 후보 <code>"\n</code>) 다음 대사를 이어 쓴다. Problem 2의 가설은 틀리지 않았다.</td>
+</tr>
+<tr>
+<td valign="top"><h3>③ 같은 말을 반복한다</h3>greedy는 같은 문장을 되풀이하고, 되풀이할수록 그 문장을 다시 고를 확률이 오른다(<code>▁뭐</code> 5% → 14% → 39%). parameter 수를 키워도 남는 이 현상이 neural text degeneration이다.</td>
+<td valign="top"><h3>④ 다음 token을 못 맞힌다</h3>bits per byte 1.910(Basic) → 1.656. parameter 약 42배, 학습한 글 약 12,000배를 들인 것에 비하면 작다.</td>
+</tr>
+</table>
+
+## KoGPT2 + 리뷰 transfer learning
+
+**질문:** 40 GB를 읽은 모델이 왜 Basic보다 조금만 나을까? 학습한 글과 val 리뷰의 연관도 때문일까?
+
+**결과:** KoGPT2를 NSMC 리뷰로 0.12 epoch(89 training step) 더 학습하니, bits per byte가 1.656에서 1.508로 내려갔다.
+
+**결론:** 리뷰를 0.12 epoch만 더 읽혀도, 40 GB pretraining이 Basic보다 낮춘 폭(0.254)의 절반 넘게 움직였다. 학습한 글의 종류(연관도)가 큰 몫이라는 쪽을 가리킨다. 다만 리뷰가 아닌 글로 같은 양을 학습한 대조는 하지 않았다.
+
+**stage 2가 남긴 것:** parameter 수와 dataset size를 끝까지 키워도 ②와 ③은 남았다. 그리고 모델은 목적에 맞는 글을 읽어야 그 글을 잘 맞힌다. 그래서 stage 3에서는 대화를 목적으로 정제된 dataset(Chatbot_data)으로 우리 모델을 학습한다.
 
 <br>
 
