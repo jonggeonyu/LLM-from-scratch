@@ -19,6 +19,7 @@
 | 1단계의 한계 (dropout, LayerNorm, shortcut, 모델 크기) | [parts-and-size](logs/2026-12-09-parts-and-size.md) | 같은 로그 § 결과 | 없음 | 같은 로그 § 해석 1–3 |
 
 - [figures/light_more_training_loss.png](figures/light_more_training_loss.png)는 첫 실험의 그림이다. A_vs_B 두 장이 이 그림을 대신한다.
+- 1단계를 다 거친 모델(발표 3번 자리, Basic): [logs/2026-12-09-basic-run.md](logs/2026-12-09-basic-run.md). 숫자와 출력: [basic_run.md](results/basic_run.md), [basic_run_char_repetition.json](results/basic_run_char_repetition.json).
 
 ## 2단계: KoGPT2 (남음)
 
