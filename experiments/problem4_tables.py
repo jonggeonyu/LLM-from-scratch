@@ -208,21 +208,18 @@ def plot_A_zoom(runs, seed_histories, path):
     tokens_per_epoch = runs["A"]["history"]["tokens_seen"][-1] / runs["A"]["epochs"]
     rows = [row for row in band(curves, 2) if row[0] / tokens_per_epoch >= 10]
     epochs = [row[0] / tokens_per_epoch for row in rows]
-    lows = [row[1] for row in rows]
     means = [row[2] for row in rows]
-    highs = [row[3] for row in rows]
-    (final_low, final_high) = (lows[-1], highs[-1])
+    (final_low, final_high) = (rows[-1][1], rows[-1][3])
 
     (figure, axis) = plt.subplots(figsize=(8, 4.2))
     axis.axhspan(
         final_low,
         final_high,
         color="gray",
-        alpha=0.15,
-        label=f"seed range at epoch 20 ({final_low:.3f}–{final_high:.3f})",
+        alpha=0.2,
+        label=f"seed spread at epoch 20 ({final_low:.3f}–{final_high:.3f})",
     )
-    axis.fill_between(epochs, lows, highs, color="tab:orange", alpha=0.25, label="seed range")
-    axis.plot(epochs, means, marker="o", color="tab:orange", label="mean of 4 seeds")
+    axis.plot(epochs, means, marker="o", color="tab:orange", label="mean of 4 training seeds")
     for epoch, mean_value in zip(epochs, means, strict=True):
         axis.annotate(
             f"{mean_value:.3f}",
@@ -246,6 +243,7 @@ def plot_A_vs_B(runs, seed_histories, value, path):
     labels = {"A": "A: 100k chars, 20 epochs", "B": "B: 1.38M chars, 5 epochs"}
     a_end = runs["A"]["history"]["tokens_seen"][-1]
     (figure, axis) = plt.subplots(figsize=(8, 4.2))
+    widest_spread = 0.0
     for name in ["A", "B"]:
         curves = seed_curves(runs, seed_histories, name)
         if value == "val":
@@ -256,23 +254,18 @@ def plot_A_vs_B(runs, seed_histories, value, path):
                 gap_curves[seed] = [(t, 0.0, val - train) for (t, train, val) in points]
             rows = band(gap_curves, 2)
         rows = [row for row in rows if row[0] <= a_end]
+        widest_spread = max(widest_spread, max(row[3] - row[1] for row in rows))
         tokens = [row[0] / 1e6 for row in rows]
-        axis.fill_between(
-            tokens,
-            [row[1] for row in rows],
-            [row[3] for row in rows],
-            color=colors[name],
-            alpha=0.2,
-        )
         axis.plot(tokens, [row[2] for row in rows], color=colors[name], label=labels[name])
     axis.set_xlabel("tokens seen (millions)")
+    note = f"mean of 4 training seeds; seed spread at most {widest_spread:.3f}"
     if value == "val":
         axis.set_ylabel("val loss")
-        axis.set_title("val loss by tokens seen (line: mean of 4 seeds, band: seed range)")
+        axis.set_title(f"val loss by tokens seen\n{note}")
     else:
         axis.axhline(0, color="gray", linewidth=0.8)
         axis.set_ylabel("val loss - train loss")
-        axis.set_title("val loss - train loss by tokens seen (mean of 4 seeds, seed range)")
+        axis.set_title(f"val loss - train loss by tokens seen\n{note}")
     axis.legend(loc="best", fontsize=9)
     figure.tight_layout()
     figure.savefig(path, dpi=120)

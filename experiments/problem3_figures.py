@@ -101,16 +101,17 @@ def plot_seed_repetition(by_setting, path):
         "A": "A: 100k chars, 20 epochs",
         "B": "B: 1.38M chars, 5 epochs",
     }
+    offsets = {"base": -0.12, "A": 0.0, "B": 0.12}
     (figure, axis) = plt.subplots(figsize=(8, 4.2))
     for name, values_by_seed in by_setting.items():
         values = [values_by_seed[seed] for seed in seeds]
+        positions = [index + offsets[name] for index in range(len(seeds))]
         axis.plot(
-            range(len(seeds)),
+            positions,
             values,
             marker="o",
             markersize=8,
-            linewidth=1,
-            alpha=0.9,
+            linestyle="none",
             color=GROUP_COLORS[name],
             label=labels[name],
         )
