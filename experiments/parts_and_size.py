@@ -25,7 +25,11 @@ More seeds for chosen runs (about 2.5 minutes per A run):
     python experiments/parts_and_size.py --seeds 1 2 3 \
         --runs dropout_0 dropout_0.3 no_layernorm no_shortcut
 
-Writes experiments/results/parts_and_size_seeds.json, keyed by run then seed.
+Writes experiments/results/parts_and_size_seeds.json, keyed by run then seed. Processes that run
+at the same time each need their own file (--out NAME, a file name in experiments/results/), or
+the last one to write drops the others' rows:
+
+    python experiments/parts_and_size.py --seeds 1 --runs bigger --out parts_and_size_seeds_bigger1.json
 """
 
 import argparse
@@ -109,6 +113,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--seeds", type=int, nargs="+")
     parser.add_argument("--runs", nargs="+", choices=list(EXPERIMENTS))
+    parser.add_argument("--out", help="results file name in experiments/results/")
     arguments = parser.parse_args()
     if arguments.seeds is None:
         seeds = [42]
@@ -116,6 +121,8 @@ def main():
     else:
         seeds = arguments.seeds
         json_path = RESULTS_DIR / "parts_and_size_seeds.json"
+    if arguments.out is not None:
+        json_path = RESULTS_DIR / arguments.out
     if arguments.runs is None:
         run_names = list(EXPERIMENTS)
     else:

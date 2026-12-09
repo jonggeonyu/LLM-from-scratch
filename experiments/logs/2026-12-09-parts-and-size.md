@@ -57,3 +57,27 @@ Problem 1(사전)과 Problem 2(질문-답변 데이터)는 이 장치들로 건�
 1. **seed와 변경의 크기:** val loss의 seed spread는 0.012로 작다. dropout 비율, LayerNorm 유무, shortcut 유무를 바꾸면 val loss가 seed spread보다 크게 바뀌었다(+0.03에서 +0.66). repetition rate의 seed spread는 크다(A 0.046, base 0.165, B 0.174). 그런데도 이 네 가지 변경은 repetition rate를 seed spread보다 크게 바꿨다(−0.10에서 +0.45). epoch와 학습 데이터 양은 그러지 못했다.
 2. **repetition rate가 낮으면 좋은가:** 아니다. repetition rate가 가장 낮은 dropout 0(0.041)은 overfitting이 가장 심해서, val loss가 10 epoch 뒤 다시 올라 5.19가 됐다. repetition rate는 val loss와 함께 봐야 한다.
 3. **1단계의 한계:** dropout 비율, LayerNorm 유무, shortcut 유무를 바꾸면 val loss가 모두 나빠졌다. dropout은 0.1이 0, 0.3보다 좋았다. val loss를 낮춘 것은 parameter 수를 키운 것뿐이고(B 평균 4.14 → 3.84, seed 1개), 학습 시간이 약 5배 들었다. 한 단계 더 키우는 비용이 CPU 시간 한계를 넘는다. 그래서 pretraining을 이미 마친 KoGPT2로 넘어간다.
+
+## 모델 키우기도 seed 4개로 (2026-12-09 22:42, 돌리기 전에 적음)
+
+- **이유 (내 판단):** ablation 그림의 repetition rate 쪽에서 모델 키우기 막대가 +0.13으로, dropout 0과 LayerNorm 끄기와 반대 방향으로 보인다. 모델 키우기만 seed 1개라서, 다른 막대와 같은 규칙으로 판정할 수 없다.
+- **확인 방법:** 모델 키우기(B 설정, emb 192, 층 4)를 seed 1, 2, 3으로 더 학습한다. 세 seed를 동시에 돌린다(각 process `OMP_NUM_THREADS=7`, 22 core). 결과 파일은 seed마다 따로 쓴다: `experiments/results/parts_and_size_seeds_bigger<seed>.json`.
+- **판정 기준 (Problem 3과 같은 규칙):** 모델 키우기 seed 4개의 범위가 B seed 4개 범위(val loss 4.120–4.158, repetition rate 0.168–0.342)와 겹치지 않으면 "모델 크기 때문"이라고 말한다. 겹치면 "이 측정으로는 가를 수 없다".
+- **학습 시간:** 세 run이 CPU를 나눠 쓰므로, 이번 학습 시간은 B의 학습 시간과 비교하는 근거로 쓰지 않는다. 시작할 때 다른 학습 process는 없었다(`pgrep`, load average 0.81).
+- **예측 (내 문장 그대로, 결과를 보기 전):** 모델 키우기를 seed 4개로 보면, 0에 수렴하지 않을까? seed가 많으면 많을수록 더. 왜냐하면, 배치 사이즈라던가 layer 수 혹은 embeddings를 늘린다고 해서, 어차피 학습하는 단어가 달라지는건 아니잖아. 음.. 아닌가? 혹은, 차이가 있더라도 "모른다"에 가까울 것 같은데. 해봤자 확률이 달라지는 건데, "반복되는 단어를 학습할 확률"은 정확히 알 수는 없는 거잖아.
+- **예측을 한 줄로:** repetition rate에서 모델 키우기 seed 4개의 범위는 B 범위와 겹친다(차이 0 또는 "모른다"). val loss 예측은 적지 않았다.
+- **사실 확인:** 모델 키우기는 batch size를 바꾸지 않았다. 바꾼 것은 emb 128 → 192, head 4 → 6, 층 2 → 4다.
+
+### 결과 (숫자만, 판정 전, 2026-12-10 00:01)
+
+원본: `experiments/results/parts_and_size.json`(seed 42), `experiments/results/parts_and_size_seeds_bigger<seed>.json`(seed 1, 2, 3).
+
+| run | seed 42 | seed 1 | seed 2 | seed 3 | 범위 | 평균 |
+|---|---:|---:|---:|---:|---|---:|
+| B val loss | 4.158 | 4.138 | 4.132 | 4.120 | 4.120–4.158 | 4.137 |
+| 모델 키우기 val loss | 3.841 | 3.839 | 3.835 | 3.836 | 3.835–3.841 | 3.838 |
+| B repetition rate | 0.202 | 0.335 | 0.342 | 0.168 | 0.168–0.342 | 0.262 |
+| 모델 키우기 repetition rate | 0.391 | 0.474 | 0.279 | 0.403 | 0.279–0.474 | 0.387 |
+
+- 학습 시간: seed 1, 2, 3은 4,518초, 4,496초, 4,227초. 세 run이 CPU를 나눠 썼으므로 B와 비교하지 않는다.
+- ablation 그림의 초록 막대는 평균의 차이다: val loss −0.30, repetition rate +0.13.

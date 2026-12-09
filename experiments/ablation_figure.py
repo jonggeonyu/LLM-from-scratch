@@ -2,7 +2,9 @@
 
 Two bar panels, val loss and repetition rate. Each bar is the seed mean of one change minus
 the seed mean of its baseline: A (100,000 chars, 20 epochs) for dropout, LayerNorm and
-shortcut, B (1.38M chars, 5 epochs) for the bigger model. It reads saved results only.
+shortcut, B (1.38M chars, 5 epochs) for the bigger model. The light band behind each bar is
+its baseline's seed range, so a bar outside the band moved more than the seed alone moves it.
+It reads saved results only.
 
     python experiments/ablation_figure.py
 
@@ -42,9 +44,8 @@ def mean(values):
 
 
 def baselines():
-    """Seed means of A and B: {"A": {"val_loss": ..., "repetition": ...}, "B": {...}}."""
-    epoch_seeds = load_json("epoch_seeds.json")
-    a_rows = epoch_seeds["A"].values()
+    """Per-seed values of A and B: {"A": {"val_loss": [...], "repetition": [...]}, "B": {...}}."""
+    a_rows = load_json("epoch_seeds.json")["A"].values()
     b_rows = list(load_json("seed_histories.json")["B"].values())
     b_val = [row["history"]["val_loss"][-1] for row in b_rows]
     b_val.append(load_json("light_more_training.json")["B"]["history"]["val_loss"][-1])
@@ -52,39 +53,50 @@ def baselines():
     b_repetition.append(load_json("repetition_noise.json")["models"]["B (138만 자, seed 42)"]["200"])
     return {
         "A": {
-            "val_loss": mean([row["val_loss"] for row in a_rows]),
-            "repetition": mean([row["repetition"] for row in a_rows]),
+            "val_loss": [row["val_loss"] for row in a_rows],
+            "repetition": [row["repetition"] for row in a_rows],
         },
-        "B": {"val_loss": mean(b_val), "repetition": mean(b_repetition)},
+        "B": {"val_loss": b_val, "repetition": b_repetition},
     }
 
 
-def change_means():
-    """Seed means of every change: {run: {"val_loss": ..., "repetition": ...}}."""
+def changes():
+    """Per-seed values of every change: {run: {"val_loss": [...], "repetition": [...]}}.
+
+    Seed 42 is in parts_and_size.json; more seeds are in parts_and_size_seeds*.json, one file
+    per process that wrote them."""
     first = load_json("parts_and_size.json")
-    more_seeds = load_json("parts_and_size_seeds.json")
-    means = {}
+    more_seeds = {}
+    for path in sorted(RESULTS_DIR.glob("parts_and_size_seeds*.json")):
+        for run, rows in load_json(path.name).items():
+            more_seeds.setdefault(run, {}).update(rows)
+    values = {}
     for run, _, _ in CHANGES:
         rows = [first[run]] + list(more_seeds.get(run, {}).values())
-        means[run] = {
-            "val_loss": mean([row["history"]["val_loss"][-1] for row in rows]),
-            "repetition": mean([row["repetition"] for row in rows]),
+        values[run] = {
+            "val_loss": [row["history"]["val_loss"][-1] for row in rows],
+            "repetition": [row["repetition"] for row in rows],
         }
-    return means
+    return values
 
 
 def plot(path):
     base = baselines()
-    means = change_means()
+    runs = changes()
     panels = [
         ("val_loss", "val loss: 기준과의 차이 (위가 좋음)"),
         ("repetition", "repetition rate: 기준과의 차이 (위가 반복이 적음)"),
     ]
     labels = [label for _, label, _ in CHANGES]
-    colors = ["tab:gray"] * 4 + ["tab:green"]
+    colors = ["dimgray"] * 4 + ["tab:green"]
     figure, axes = plt.subplots(2, 1, figsize=(8, 8.4))
     for axis, (key, title) in zip(axes, panels, strict=True):
-        deltas = [means[run][key] - base[baseline][key] for run, _, baseline in CHANGES]
+        for x, (_, _, baseline) in enumerate(CHANGES):
+            seeds = base[baseline][key]
+            low = min(seeds) - mean(seeds)
+            high = max(seeds) - mean(seeds)
+            axis.bar(x, high - low, bottom=low, width=0.9, color="lightgray", zorder=1)
+        deltas = [mean(runs[run][key]) - mean(base[baseline][key]) for run, _, baseline in CHANGES]
         bars = axis.bar(range(len(CHANGES)), deltas, color=colors, width=0.6, zorder=3)
         # The y axis is inverted below, so a positive (worse) bar grows downward on screen.
         for bar, delta in zip(bars, deltas, strict=True):
@@ -106,8 +118,8 @@ def plot(path):
     figure.text(
         0.01,
         0.01,
-        "막대 = seed 평균 − 기준의 seed 평균.\n기준(0): 회색 막대는 A(10만 자, 20 epoch, dropout 0.1),"
-        " 초록 막대는 B(138만 자, 5 epoch).",
+        "막대 = seed 평균 − 기준의 seed 평균. 옅은 회색 띠 = 기준의 seed 범위(seed spread).\n"
+        "기준(0): 회색 막대는 A(10만 자, 20 epoch, dropout 0.1), 초록 막대는 B(138만 자, 5 epoch).",
         fontsize=9,
         color="gray",
     )
