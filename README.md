@@ -116,7 +116,12 @@ KoGPT2의 parameter를 우리 `GPTModel`에 그대로 넣었다(`experiments/kog
 
 ## `<eos>` token
 
+<details open>
+<summary>token ID 그림</summary>
+
 <img src="experiments/figures/readme_stage3_eos_tokens.png" width="100%" alt="ChatbotData.csv 첫 pair '12시 땡! / 하루가 또 가네요.'의 학습용 token ID. eos 없음은 '네요.⏎'(1691)로 끝나고 다음 정답이 다음 pair의 질문 Q(85)라서 답 뒤에 질문을 지어낸다. eos 있음은 '네요.'(1121) 뒤에 eos(3)가 붙어 다음 정답이 eos라서 생성이 여기서 멈춘다">
+
+</details>
 
 ## eos 없음
 
