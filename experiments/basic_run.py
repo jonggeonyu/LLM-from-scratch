@@ -22,6 +22,7 @@ Steps, run from the repository root:
     python experiments/basic_run.py time --steps 200 # seconds per training step and per val pass
     python experiments/basic_run.py train            # data/exp_basic.pth, up to ~45 min
     python experiments/basic_run.py measure          # the three models, a few minutes
+    python experiments/basic_run.py char-repetition  # repetition rate on characters, a few min
 
 measure lines up three models on the same val text: data/light_ckpt.pth (Day 8 Light),
 data/exp_light_bigger.pth (stage 1 "bigger"), and data/exp_basic.pth. val loss is per token and
@@ -83,6 +84,9 @@ PATIENCE = 8
 PROMPT_COUNT = 200
 NEW_TOKENS = 40
 TEMPERATURE = 0.5
+CHAR_TOKENS = 60
+CHAR_LENGTH = 40
+CHAR_GROUPS = [3, 4, 5]
 MODELS = {
     "Day 8 Light": ("light_ckpt.pth", LIGHT_CONFIG, LIGHT_DATA["vocab_path"]),
     "stage 1 bigger": (
@@ -256,11 +260,11 @@ def train_with_early_stopping():
     )
 
 
-def continue_ids(model, config, prompt_ids, temperature):
+def continue_ids(model, config, prompt_ids, temperature, new_tokens=NEW_TOKENS):
     output_ids = generate(
         model,
         torch.tensor([prompt_ids]),
-        NEW_TOKENS,
+        new_tokens,
         config["context_length"],
         temperature=temperature,
         top_k=None,
@@ -369,6 +373,48 @@ def measure_all():
     write_markdown(results, train_result, RESULTS_DIR / "basic_run.md")
 
 
+def char_repetition_rate(text, n):
+    """Share of n-character groups that already appeared earlier in the same text."""
+    groups = [text[i : i + n] for i in range(len(text) - n + 1)]
+    seen = set()
+    repeated = 0
+    for group in groups:
+        if group in seen:
+            repeated += 1
+        seen.add(group)
+    return repeated / len(groups)
+
+
+def measure_char_repetition():
+    """Repetition rate on characters, so the tokenizer does not change the ruler.
+
+    Each model writes CHAR_TOKENS greedy tokens per prompt; every output is cut to its first
+    CHAR_LENGTH characters, so all models are measured on text of the same length.
+    """
+    val_text = read_data("nsmc_lm_val.txt")
+    prompts = many_review_prompts(val_text, PROMPT_COUNT)
+    results = {}
+    for name, (checkpoint_name, config, vocab_path) in MODELS.items():
+        tokenizer = load_tokenizer(vocab_path)
+        model = GPTModel(config)
+        load_checkpoint(model, None, ROOT / "data" / checkpoint_name, "cpu")
+        model.eval()
+        texts = []
+        for prompt in prompts:
+            prompt_ids = tokenizer.encode(prompt)
+            new_ids = continue_ids(model, config, prompt_ids, 0.0, CHAR_TOKENS)
+            texts.append(tokenizer.decode(new_ids)[:CHAR_LENGTH])
+        short = sum(1 for text in texts if len(text) < CHAR_LENGTH)
+        rates = {}
+        for n in CHAR_GROUPS:
+            rates[str(n)] = mean([char_repetition_rate(text, n) for text in texts])
+        results[name] = {"outputs_shorter_than_cut": short, "rates": rates}
+        log(f"{name}: {results[name]}")
+    (RESULTS_DIR / "basic_run_char_repetition.json").write_text(
+        json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+
 def main():
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="command", required=True)
@@ -377,6 +423,7 @@ def main():
     time_parser.add_argument("--steps", type=int, default=200)
     commands.add_parser("train")
     commands.add_parser("measure")
+    commands.add_parser("char-repetition")
     arguments = parser.parse_args()
     if arguments.command == "tokenizer":
         build_tokenizer()
@@ -384,8 +431,10 @@ def main():
         time_steps(arguments.steps)
     elif arguments.command == "train":
         train_with_early_stopping()
-    else:
+    elif arguments.command == "measure":
         measure_all()
+    else:
+        measure_char_repetition()
 
 
 if __name__ == "__main__":
