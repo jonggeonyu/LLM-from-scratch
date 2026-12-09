@@ -1,12 +1,14 @@
-"""PROTOTYPE (throwaway): variant G, one Carbon window, the four Problems numbered in place.
+"""The README's opening picture: the Day 8 Light model's raw try_model.py output.
 
-Both questions in one try_model.py session, same text as
-experiments/logs/2026-12-08-light-first-try.md. Plain Ayu Light colors everywhere; only the
-four Problem spots get the site's mark tint and a circled number that the README headings repeat.
+Both questions in one Carbon code window, in the study site's style (benjohnbill.github.io
+assets/site.css and assets/code-window.css, Ayu Light). Same text as
+experiments/logs/2026-12-08-light-first-try.md. Only the four Problem spots get the site's mark
+tint and a circled number; the README's Problem grid repeats the numbers. Headless Chrome draws
+the window; Pillow trims the white margin.
 
-    python experiments/prototype/readme_opening_carbon_g.py
+    python experiments/readme_opening.py
 
-Writes experiments/prototype/readme-opening-G.png.
+Writes experiments/figures/readme_opening.png.
 """
 
 import html
@@ -17,7 +19,8 @@ from pathlib import Path
 from PIL import Image, ImageChops
 
 HERE = Path(__file__).resolve().parent
-SITE = HERE.parents[3] / "benjohnbill.github.io" / "assets"
+SITE = HERE.parents[2] / "benjohnbill.github.io" / "assets"
+MODEL_NOTE = "Day 8 Light · parameter 660,224 · NSMC 리뷰 10만 자 · 5 epoch"
 WIDTH = 900
 
 # Each line is a list of (text, problem number or None). Numbered pieces are tinted and tagged.
@@ -78,10 +81,11 @@ body {{ padding: 4px 30px 40px; width: {width}px; box-sizing: border-box; }}
 .dim {{ color: #8a9199; }}
 .prompt {{ color: #3f3f3f; font-weight: 700; }}
 .num {{ color: var(--ayu-light-keyword); font-weight: 700; font-size: 17px; margin-left: 2px; }}
+.foot {{ text-align: right; color: #8a9199; font: 13px/1.4 var(--font-block); padding: 0 1.2rem .8rem; }}
 </style>
 <div class="win"><div class="bar"><div class="lights"><i></i><i></i><i></i></div>
 <div class="source">python experiments/try_model.py</div></div>
-<pre class="hl"><code>{code}</code></pre></div>
+<pre class="hl"><code>{code}</code></pre><div class="foot">{note}</div></div>
 """
 
 
@@ -103,9 +107,9 @@ def render_line(pieces):
 
 
 def main():
-    path = HERE / "readme-opening-G.png"
+    path = HERE / "figures" / "readme_opening.png"
     code = "\n".join(render_line(line) for line in LINES)
-    page = PAGE.format(site=SITE.as_uri(), width=WIDTH, code=code)
+    page = PAGE.format(site=SITE.as_uri(), width=WIDTH, code=code, note=html.escape(MODEL_NOTE))
     with tempfile.TemporaryDirectory() as folder:
         page_path = Path(folder) / "window.html"
         page_path.write_text(page, encoding="utf-8")
