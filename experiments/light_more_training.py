@@ -107,9 +107,13 @@ def evaluate(model, train_loader, val_loader):
     return (train_loss, val_loss)
 
 
-def train_run(name, settings, train_loader, val_loader, seed=42):
+def train_run(name, settings, train_loader, val_loader, seed=42, build_model=None):
+    """build_model, if given, returns the model to train; it runs right after set_seed."""
     set_seed(seed)
-    model = GPTModel(LIGHT_CONFIG)
+    if build_model is None:
+        model = GPTModel(LIGHT_CONFIG)
+    else:
+        model = build_model()
     optimizer = torch.optim.AdamW(
         model.parameters(),
         lr=LIGHT_TRAIN["learning_rate"],
