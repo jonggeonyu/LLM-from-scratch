@@ -18,7 +18,7 @@ from PIL import Image, ImageChops
 
 HERE = Path(__file__).resolve().parent
 SITE = HERE.parents[3] / "benjohnbill.github.io" / "assets"
-WIDTH = 980
+WIDTH = 900
 
 # Each line is a list of (text, problem number or None). Numbered pieces are tinted and tagged.
 LINES = [
@@ -74,9 +74,9 @@ PAGE = """<!doctype html><meta charset="utf-8">
 :root {{ color-scheme: light; }}
 html, body {{ margin: 0; background: #fff; }}
 body {{ padding: 4px 30px 40px; width: {width}px; box-sizing: border-box; }}
-.win pre.hl {{ font-size: 15px; }}
-.dim {{ color: var(--ayu-light-comment); }}
-.prompt {{ color: var(--ayu-light-fg); font-weight: 700; }}
+.win pre.hl {{ font-size: 16px; color: #5c6166; }}
+.dim {{ color: #8a9199; }}
+.prompt {{ color: #3f3f3f; font-weight: 700; }}
 .num {{ color: var(--ayu-light-keyword); font-weight: 700; font-size: 17px; margin-left: 2px; }}
 </style>
 <div class="win"><div class="bar"><div class="lights"><i></i><i></i><i></i></div>
@@ -110,7 +110,7 @@ def main():
         page_path = Path(folder) / "window.html"
         page_path.write_text(page, encoding="utf-8")
         subprocess.run(
-            ["google-chrome", "--headless=new", "--hide-scrollbars", "--force-device-scale-factor=2",
+            ["google-chrome", "--headless=new", "--hide-scrollbars", "--force-device-scale-factor=3",
              f"--window-size={WIDTH},1400", f"--screenshot={path}", page_path.as_uri()],
             check=True, capture_output=True,
         )  # fmt: skip
