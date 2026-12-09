@@ -238,13 +238,14 @@ def plot_A_zoom(runs, seed_histories, path):
 
 
 def plot_A_vs_B(runs, seed_histories, value, path):
-    """value "val": val loss. value "gap": val loss - train loss. Up to A's last token."""
+    """value "val": val loss. value "gap": val loss - train loss. Up to A's last token.
+    The x axis is the amount of text read, in characters: tokens seen divided by the run's
+    tokens per character, so A's 20 passes over 100,000 chars end at 2.0 million."""
     colors = {"A": "tab:orange", "B": "tab:green"}
     labels = {"A": "A: 100k chars", "B": "B: 1.38M chars"}
     a_end = runs["A"]["history"]["tokens_seen"][-1]
     (figure, axis) = plt.subplots(figsize=(8, 4.2))
     widest_spread = 0.0
-    drawn = {}
     for name in ["A", "B"]:
         curves = seed_curves(runs, seed_histories, name)
         if value == "val":
@@ -256,47 +257,24 @@ def plot_A_vs_B(runs, seed_histories, value, path):
             rows = band(gap_curves, 2)
         rows = [row for row in rows if row[0] <= a_end]
         widest_spread = max(widest_spread, max(row[3] - row[1] for row in rows))
-        tokens = [row[0] / 1e6 for row in rows]
         tokens_per_epoch = runs[name]["history"]["tokens_seen"][-1] / runs[name]["epochs"]
-        drawn_epochs = rows[-1][0] / tokens_per_epoch
-        label = f"{labels[name]}, {drawn_epochs:.3g} of {runs[name]['epochs']} epochs drawn"
-        axis.plot(tokens, [row[2] for row in rows], color=colors[name], label=label)
-        drawn[name] = rows
-    axis.set_xlabel("tokens seen (millions)")
+        tokens_per_char = tokens_per_epoch / runs[name]["train_chars"]
+        chars_read = [row[0] / tokens_per_char / 1e6 for row in rows]
+        times_read = rows[-1][0] / tokens_per_epoch
+        label = f"{labels[name]}, read {times_read:.3g} times"
+        axis.plot(chars_read, [row[2] for row in rows], color=colors[name], label=label)
+    axis.set_xlabel("text read (millions of chars)")
     note = f"mean of 4 training seeds; seed spread at most {widest_spread:.3f}"
     if value == "val":
-        mark_split(axis, a_end / runs["A"]["epochs"], first_separated(drawn["A"], drawn["B"]))
         axis.set_ylabel("val loss")
-        axis.set_title(f"val loss by tokens seen\n{note}")
+        axis.set_title(f"val loss by amount of text read\n{note}")
     else:
         axis.axhline(0, color="gray", linewidth=0.8)
         axis.set_ylabel("val loss - train loss")
-        axis.set_title(f"val loss - train loss by tokens seen\n{note}")
+        axis.set_title(f"val loss - train loss by amount of text read\n{note}")
     axis.legend(loc="best", fontsize=9)
     figure.tight_layout()
     figure.savefig(path, dpi=120)
-
-
-def first_separated(rows_a, rows_b):
-    """First tokens seen at which the seed ranges (low, high) of A and B do not overlap."""
-    ranges_b = {row[0]: (row[1], row[3]) for row in rows_b}
-    for tokens, low_a, _, high_a in rows_a:
-        (low_b, high_b) = ranges_b[tokens]
-        if high_b < low_a or high_a < low_b:
-            return tokens
-    raise ValueError("the seed ranges of A and B overlap at every evaluation")
-
-
-def mark_split(axis, rereading_tokens, separated_tokens):
-    """Two marks: where A starts reading its text again, where the seed ranges first part."""
-    bottom = axis.get_ylim()[0]
-    marks = [
-        (rereading_tokens, "--", "A starts re-reading\n(epoch 2)"),
-        (separated_tokens, ":", "seed ranges of A and B\nstop overlapping"),
-    ]
-    for tokens, style, text in marks:
-        axis.axvline(tokens / 1e6, color="gray", linestyle=style, linewidth=1)
-        axis.text(tokens / 1e6 + 0.015, bottom, text, va="bottom", fontsize=8, color="dimgray")
 
 
 def main():
