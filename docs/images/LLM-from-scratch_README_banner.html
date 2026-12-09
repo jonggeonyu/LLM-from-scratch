@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@500&family=Noto+Sans+KR:wght@500;700&display=block" rel="stylesheet">
+<style>
+html,body{margin:0;width:1280px;height:480px;background:#F4F2EE;overflow:hidden;word-break:keep-all;overflow-wrap:break-word}
+.t{position:absolute;left:72px;top:70px;font-family:Anton,sans-serif;font-size:142px;line-height:1;letter-spacing:1px;color:#252D3B}
+.t b{font-weight:400;color:#F07B22}
+.q{position:absolute;left:74px;top:236px;font-family:"Noto Sans KR";font-weight:700;font-size:26px;color:#252D3B}
+.meta{position:absolute;left:74px;top:292px;display:flex;gap:12px}
+.chip{font-family:"IBM Plex Mono","Noto Sans KR";font-weight:500;font-size:15px;border:1.5px solid #7B8494;border-radius:4px;padding:5px 10px;color:#3A4352}
+.chip.hot{border-color:#F07B22;color:#D9620C}
+.who{position:absolute;left:74px;top:372px;font-family:"Noto Sans KR";font-weight:500;font-size:20px;color:#4A5262}
+.win{position:absolute;left:724px;top:100px;width:496px;box-sizing:border-box;padding:16px 24px 20px;background:#fff;border-radius:10px;box-shadow:0 1px 2px rgba(37,45,59,.08),0 8px 24px rgba(37,45,59,.08)}
+.lights{display:flex;gap:7px;margin-bottom:14px}
+.lights i{width:11px;height:11px;border-radius:50%;background:#FF5F57}
+.lights i+i{background:#FEBC2E}
+.lights i+i+i{background:#28C840}
+.prompt{font-family:"Noto Sans KR";font-weight:700;font-size:19px;color:#3F3F3F;margin-bottom:6px}
+.row{margin-top:14px}
+.label{font-family:"IBM Plex Mono","Noto Sans KR";font-weight:500;font-size:13px;color:#8A9199}
+.ans{font-family:"Noto Sans KR";font-weight:500;font-size:19px;color:#5C6166;margin-top:2px;white-space:nowrap}
+.ans.hot{color:#252D3B;font-weight:700}
+.ans.hot mark{background:#FFF1C2;color:inherit;padding:0 3px;border-radius:2px}
+.eos{font-family:"IBM Plex Mono";font-weight:500;font-size:14px;color:#D9620C;border:1.5px solid #F07B22;border-radius:4px;padding:1px 6px;margin-left:8px;vertical-align:2px}
+</style></head><body>
+<div class="t">MINI <b>GPT</b></div>
+<div class="q">나만의 작은 GPT는 질문에 답할 수 있을까?</div>
+<div class="meta"><span class="chip">GPTModel 직접 구현</span><span class="chip">NSMC · Chatbot_data</span><span class="chip hot">fine-tuning + &lt;eos&gt;</span></div>
+<div class="who">Krafton Jungle Week 14-15 · 조진근 · 유종건 · 최현욱</div>
+<div class="win">
+<div class="lights"><i></i><i></i><i></i></div>
+<div class="prompt">&gt; 너는 어떤 걸로 학습된 모델이니?</div>
+<div class="row"><div class="label">Light · parameter 66만</div><div class="ans">이거리는 ㅌ이 없는건가 있는건가 … 000�이다.</div></div>
+<div class="row"><div class="label">KoGPT2 · parameter 1억 2516만</div><div class="ans">"그럼, 그건 뭐지?" "그럼, 그건 뭐지?" …</div></div>
+<div class="row"><div class="label">Basic + Chatbot_data fine-tuning · parameter 295만</div><div class="ans hot"><mark>그럴 수도 있어요.</mark><span class="eos">&lt;eos&gt;</span></div></div>
+</div>
+</body></html>
