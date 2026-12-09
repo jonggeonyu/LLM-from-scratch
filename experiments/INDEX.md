@@ -21,9 +21,11 @@
 - [figures/light_more_training_loss.png](figures/light_more_training_loss.png)는 첫 실험의 그림이다. A_vs_B 두 장이 이 그림을 대신한다.
 - 1단계를 다 거친 모델(발표 3번 자리, Basic): [logs/2026-12-09-basic-run.md](logs/2026-12-09-basic-run.md). 숫자와 출력: [basic_run.md](results/basic_run.md), [basic_run_char_repetition.json](results/basic_run_char_repetition.json).
 
-## 2단계: KoGPT2 (남음)
+## 2단계: KoGPT2 (진행 중)
 
 - 1단계 § 해석 3번이 넘어가는 이유다: val loss를 더 낮추는 손잡이는 parameter 수를 키우는 것뿐이고, 그 비용이 CPU 시간 한계를 넘는다.
+- 불러오기: `experiments/kogpt2_load.py`. Hugging Face와 logits 차이 1.05e-05: [results/kogpt2_problem2.md](results/kogpt2_problem2.md) § 불러오기 확인
+- Problem 2 질문 3개의 출력(판정 전): [results/kogpt2_problem2.md](results/kogpt2_problem2.md) § 출력
 
 ## 3단계: 대화가 되게 하기 (남음)
 

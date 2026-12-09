@@ -1,2 +1,2 @@
-# Experiment-only packages (experiments/problem1_fragments.py). Not needed by src/ or tests/.
+# Experiment-only packages (experiments/problem1_fragments.py, experiments/kogpt2_load.py). Not needed by src/ or tests/.
 tokenizers>=0.20

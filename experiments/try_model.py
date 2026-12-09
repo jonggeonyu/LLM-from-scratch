@@ -5,6 +5,7 @@ Run from the repository root after the notebook has saved a checkpoint:
     python experiments/try_model.py            # Light (data/light_ckpt.pth)
     python experiments/try_model.py --scale smoke
     python experiments/try_model.py --scale basic   # data/exp_basic.pth (experiments/basic_run.py)
+    python experiments/try_model.py --scale kogpt2  # pretrained KoGPT2 (experiments/kogpt2_load.py)
 
 At the prompt, type a sentence, or one of these commands:
 
@@ -42,14 +43,19 @@ from configs import (  # noqa: E402
 from model import GPTModel  # noqa: E402
 from train import generate, load_checkpoint  # noqa: E402
 
+from kogpt2_load import load_kogpt2  # noqa: E402
+
 SCALES = {
     "smoke": (SMOKE_CONFIG, SMOKE_DATA, "data/smoke_ckpt.pth"),
     "light": (LIGHT_CONFIG, LIGHT_DATA, "data/light_ckpt.pth"),
     "basic": (BASIC_CONFIG, BASIC_DATA, "data/exp_basic.pth"),
 }
+PRETRAINED = {"kogpt2": load_kogpt2}
 
 
 def load_model(scale):
+    if scale in PRETRAINED:
+        return PRETRAINED[scale]()
     (config, data, ckpt_path) = SCALES[scale]
     tokenizer = BPETokenizer(vocab_size=data["vocab_size"]).load(ROOT / data["vocab_path"])
     model = GPTModel(config)
@@ -124,7 +130,7 @@ def run_sentences(model, tokenizer, context_length, sentences, temperatures, see
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--scale", choices=sorted(SCALES), default="light")
+    parser.add_argument("--scale", choices=sorted([*SCALES, *PRETRAINED]), default="light")
     parser.add_argument("--seed", type=int)
     parser.add_argument("--temperatures", type=float, nargs="+", default=[0.0])
     parser.add_argument("sentences", nargs="*")
