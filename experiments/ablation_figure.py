@@ -1,10 +1,10 @@
 """README figure for the ablation study (experiments/logs/2026-12-09-parts-and-size.md).
 
 Two bar panels, val loss and repetition rate. Each bar is the seed mean of one change minus
-the seed mean of its baseline: A (100,000 chars, 20 epochs) for dropout, LayerNorm and
-shortcut, B (1.38M chars, 5 epochs) for the bigger model. The light band behind each bar is
-its baseline's seed range, so a bar outside the band moved more than the seed alone moves it.
-It reads saved results only.
+the seed mean of its baseline: A (100,000 chars, 20 epochs) for LayerNorm and shortcut,
+B (1.38M chars, 5 epochs) for the bigger model. The light band behind each bar is its
+baseline's seed range; the black line is the change's own seed range. Dropout has its own
+figure (dropout_figure.py). It reads saved results only.
 
     python experiments/ablation_figure.py
 
@@ -29,8 +29,6 @@ plt.rcParams["font.family"] = ["NanumGothic", "DejaVu Sans"]
 
 # (run key in parts_and_size*.json, bar label, baseline)
 CHANGES = [
-    ("dropout_0", "dropout\n0", "A"),
-    ("dropout_0.3", "dropout\n0.3", "A"),
     ("no_layernorm", "LayerNorm\n끄기", "A"),
     ("no_shortcut", "shortcut\n끄기", "A"),
     ("bigger", "모델\n키우기", "B"),
@@ -73,7 +71,7 @@ def changes():
         for run, rows in load_json(path.name).items():
             more_seeds.setdefault(run, {}).update(rows)
     values = {}
-    for run, _, _ in CHANGES:
+    for run in first:
         rows = [first[run]] + list(more_seeds.get(run, {}).values())
         values[run] = {
             "val_loss": [row["history"]["val_loss"][-1] for row in rows],
@@ -90,7 +88,7 @@ def plot(path):
         ("repetition", "repetition rate: 기준과의 차이 (위가 반복이 적음)"),
     ]
     labels = [label for _, label, _ in CHANGES]
-    colors = ["dimgray"] * 4 + ["tab:green"]
+    colors = ["dimgray"] * 2 + ["tab:green"]
     figure, axes = plt.subplots(2, 1, figsize=(8, 8.4))
     band_handle = Patch(color="lightgray", label="기준 seed 4개가 나온 범위")
     range_handle = Line2D([], [], color="black", linewidth=1.5, label="이 설정 seed 4개가 나온 범위")
@@ -121,6 +119,8 @@ def plot(path):
         axis.set_xticks(range(len(CHANGES)), labels, fontsize=9.5)
         axis.set_title(title, loc="left", fontsize=11)
         axis.grid(axis="y", alpha=0.3, zorder=0)
+        # Bars pin the axis to their bottom edge; without this the B band touches the frame.
+        axis.use_sticky_edges = False
         axis.margins(y=0.15)
         # Inverted so that the better side (lower val loss, less repetition) is up.
         axis.invert_yaxis()

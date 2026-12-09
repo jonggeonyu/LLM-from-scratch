@@ -66,9 +66,11 @@
 
 **가설:** dropout, LayerNorm, shortcut을 바꿔도 val loss는 seed spread 안에 머문다. 모델을 키우면 repetition rate가 내려간다.
 
-<img src="experiments/figures/ablation_vs_baseline.png" width="720" alt="A와 B를 0으로 놓고, 각 변경의 val loss와 repetition rate 차이를 막대로 그린 그림">
+<img src="experiments/figures/ablation_dropout.png" width="720" alt="dropout 0, 0.1, 0.3에 따른 val loss와 repetition rate">
 
-**결론:** dropout, LayerNorm, shortcut은 어느 쪽으로 바꿔도 val loss가 A보다 나빠졌다. repetition rate가 가장 낮은 dropout 0은 overfitting이 가장 심했다. val loss를 낮춘 것은 모델을 키운 것(parameter 66만 → 217만)뿐이다.
+<img src="experiments/figures/ablation_vs_baseline.png" width="720" alt="기준을 0으로 놓고, LayerNorm 끄기, shortcut 끄기, 모델 키우기의 val loss와 repetition rate 차이를 막대로 그린 그림">
+
+**결론:** dropout은 기본값 0.1이 이미 val loss가 가장 낮은 지점이었다. 줄이면 repetition rate는 내려갔지만, 그건 학습 글을 외운 모델이었다(overfitting). LayerNorm과 shortcut은 끄면 val loss가 나빠졌다. val loss를 낮춘 것은 모델을 키운 것(parameter 66만 → 217만)뿐이고, 이때 repetition rate는 seed 범위가 B와 겹쳐서 달라졌다고 말할 수 없다.
 
 +) 모델을 키우니 학습 시간이 B의 약 5배(7–8분 → 39분)가 들었다. 한 번 더 키우는 비용은 우리 compute budget을 넘는다. 그래서 pretraining을 이미 마친 KoGPT2로 넘어간다.
 
