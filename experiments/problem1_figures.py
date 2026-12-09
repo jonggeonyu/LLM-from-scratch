@@ -3,7 +3,8 @@
 Reads the vocabularies and results that problem1_fragments.py and problem1_vocab_sweep.py
 saved. It trains nothing.
 
-    problem1_sentence.png      the question split by each tokenizer; each token decoded alone
+    problem1_sentence.png      the question split at each vocab size of problem1_vocab_sweep.png
+                               (vocabularies from the first 100,000 chars); each token decoded alone
     problem1_broken_share.png  broken-character share on the val reviews, three own tokenizers
     problem1_vocab_sweep.png   broken-character share per vocabulary size, two texts
 
@@ -20,94 +21,106 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.colors import to_rgba  # noqa: E402
 from matplotlib.patches import Rectangle  # noqa: E402
-from tokenizers import Tokenizer  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from problem1_fragments import (  # noqa: E402
-    KOGPT2_PATH,
     QUESTION,
     RESULTS_DIR,
     ROOT,
     BPETokenizer,
+    bpe_token_spans,
+    char_status,
     encode_bpe,
 )
+from problem1_vocab_sweep import SIZES, cut  # noqa: E402
 
 FIGURES_DIR = ROOT / "experiments" / "figures"
 # NanumGothic has no U+FFFD (the replacement character); DejaVu Sans draws it.
 plt.rcParams["font.family"] = ["NanumGothic", "DejaVu Sans"]
 BROKEN_COLOR = "tab:red"
-ROWS = [
-    # (label, vocabulary file or None for KoGPT2)
+BAR_ROWS = [
+    # (label, vocabulary file)
     ("Light\n1,000 · 10만 자", "1k_100k"),
     ("vocab size를 3배\n3,000 · 10만 자", "3k_100k"),
     ("tokenizer용 dataset을 늘림\n1,000 · 138만 자", "1k_1.38M"),
-    ("KoGPT2\n51,200", None),
 ]
 
 
-def tokens_decoded_alone(vocab_name):
-    if vocab_name is None:
-        tokens = Tokenizer.from_file(str(KOGPT2_PATH)).encode(QUESTION).tokens
-        return [token.replace("▁", " ") for token in tokens]
-    tokenizer = BPETokenizer().load(ROOT / "data" / f"nsmc_bpe_vocab_{vocab_name}.json")
-    return [
+def sentence_row(tokenizer):
+    """Tokens of QUESTION, each decoded alone, and the number of broken characters."""
+    tokens = [
         tokenizer.id_to_token[i].decode("utf-8", errors="replace")
         for i in encode_bpe(tokenizer, QUESTION)
     ]
+    status = char_status(QUESTION, bpe_token_spans(tokenizer, QUESTION))
+    return tokens, sum(1 for s in status.values() if s == "split")
 
 
 def plot_sentence(path):
-    figure, axis = plt.subplots(figsize=(12, 4.2))
-    axis.set_xlim(0, 21)
-    axis.set_ylim(len(ROWS), 0.05)
+    largest = BPETokenizer().load(ROOT / "data" / "nsmc_bpe_vocab_5k_100k.json")
+    figure, axis = plt.subplots(figsize=(7, 4.5))
     axis.axis("off")
-    for row, (label, vocab_name) in enumerate(ROWS):
-        tokens = tokens_decoded_alone(vocab_name)
-        axis.text(-0.2, row + 0.5, label, ha="right", va="center", fontsize=11)
+    right_edge = 0.0
+    for row, size in enumerate(SIZES):
+        tokens, broken_chars = sentence_row(cut(largest, size))
+        label = f"{size:,}" + (" (Light)" if size == 1000 else "")
+        axis.text(-0.4, row, label, ha="right", va="center", fontsize=11)
         x = 0.0
         for token in tokens:
-            width = max(0.6, 0.55 * len(token.strip() or " ") + 0.25)
-            broken = "\ufffd" in token
+            if token.startswith(" "):
+                x += 0.5
+            text = token.strip()
+            if not text:
+                continue
+            width = 0.85 * len(text) + 0.15
+            broken = "\ufffd" in text
             axis.add_patch(
                 Rectangle(
-                    (x, row + 0.15),
+                    (x, row - 0.32),
                     width,
-                    0.7,
-                    fill=broken,
-                    facecolor=BROKEN_COLOR if broken else "none",
-                    alpha=0.25 if broken else 1,
-                    edgecolor="gray",
+                    0.64,
+                    facecolor=to_rgba(BROKEN_COLOR, 0.25) if broken else "white",
+                    edgecolor="lightgray",
                 )
             )
-            axis.text(
-                x + width / 2,
-                row + 0.5,
-                token.strip() or "␣",
-                ha="center",
-                va="center",
-                fontsize=14,
-                color=BROKEN_COLOR if broken else "black",
-            )
-            x += width + 0.08
+            for k, ch in enumerate(text):
+                axis.text(
+                    x + 0.075 + 0.85 * (k + 0.5),
+                    row,
+                    ch,
+                    ha="center",
+                    va="center",
+                    fontsize=12,
+                    color=BROKEN_COLOR if ch == "\ufffd" else "black",
+                )
+            x += width + 0.18
         axis.text(
-            x + 0.3, row + 0.5, f"token {len(tokens)}개", va="center", fontsize=10, color="gray"
+            x + 0.4, row, f"깨진 글자 {broken_chars}자", va="center", fontsize=10, color="gray"
         )
-    axis.set_title(
-        f'"{QUESTION}"를 tokenizer별로 쪼갠 token (한 칸 = token 하나, 각 token을 따로 글자로 바꿈)',
-        fontsize=12,
-        loc="left",
+        right_edge = max(right_edge, x + 3.2)
+    axis.set_xlim(0, right_edge)
+    axis.set_ylim(len(SIZES) - 0.5, -0.6)
+    axis.text(-0.4, -0.55, "vocab size", ha="right", va="center", fontsize=10, color="gray")
+    axis.set_title(f'vocab size별로 쪼갠 질문 "{QUESTION}"', loc="left")
+    figure.text(
+        0.01,
+        0.01,
+        "칸 하나 = token 하나. 칸 하나만으로 글자가 되지 않으면 �로 보인다. 10만 자로 만든 vocab.",
+        fontsize=9,
+        color="gray",
     )
-    figure.tight_layout()
-    figure.savefig(path, dpi=150, bbox_inches="tight")
+    figure.tight_layout(rect=(0, 0.04, 1, 1))
+    figure.savefig(path, dpi=150)
     plt.close(figure)
 
 
 def plot_broken_share(fragments, path):
-    names = ["1k_100k", "3k_100k", "1k_1.38M"]
+    names = [vocab_name for _, vocab_name in BAR_ROWS]
     shares = [fragments["runs"][name]["val"]["split_share"] for name in names]
-    labels = [label for label, vocab_name in ROWS if vocab_name in names]
+    labels = [label for label, _ in BAR_ROWS]
     figure, axis = plt.subplots(figsize=(7, 4.5))
     bars = axis.bar(labels, shares, color=["tab:gray", "tab:blue", "tab:gray"], width=0.55)
     for bar, share in zip(bars, shares, strict=True):

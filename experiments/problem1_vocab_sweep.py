@@ -12,7 +12,8 @@ Run from the repository root (about 30 minutes on CPU):
 
     python experiments/problem1_vocab_sweep.py
 
-Writes experiments/results/problem1_vocab_sweep.json and .md.
+Writes experiments/results/problem1_vocab_sweep.json and .md, and the largest vocabularies as
+data/nsmc_bpe_vocab_5k_<100k|1.38M>.json (problem1_figures.py cuts the 100k one).
 """
 
 import json
@@ -54,6 +55,7 @@ def main():
         corpus = train_text if chars is None else train_text[:chars]
         log(f"train {text_name}: vocab {max(SIZES)}, {len(corpus):,} chars")
         largest = train_bpe(corpus, max(SIZES))
+        largest.save(ROOT / "data" / f"nsmc_bpe_vocab_5k_{text_name}.json")
         results[text_name] = {}
         for size in SIZES:
             tokenizer = cut(largest, size)
