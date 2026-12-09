@@ -66,17 +66,11 @@
 
 **가설:** dropout, LayerNorm, shortcut을 바꿔도 val loss는 seed spread 안에 머문다. 모델을 키우면 repetition rate가 내려간다.
 
-| independent variable | 기준 | seed | val loss | repetition rate | 학습 시간 |
-|---|---|---:|---|---|---|
-| 없음 (A) | | 4 | 4.785–4.797 | 0.124–0.170 | 130–160초 |
-| dropout 0.1 → 0 | A | 4 | 5.182–5.206 | 0.038–0.047 | 108–122초 |
-| dropout 0.1 → 0.3 | A | 4 | 4.812–4.832 | 0.257–0.413 | 147–164초 |
-| LayerNorm 끄기 | A | 4 | 4.857–4.875 | 0.053–0.099 | 116–120초 |
-| shortcut 끄기 | A | 4 | 5.399–5.501 | 0.518–0.627 | 127–145초 |
-| 없음 (B) | | 4 | 4.120–4.158 | 0.168–0.342 | 395–476초 |
-| parameter 66만 → 217만 | B | 1 | 3.841 | 0.391 | 2,365초 |
+<img src="experiments/figures/ablation_vs_baseline.png" width="720" alt="A와 B를 0으로 놓고, 각 변경의 val loss와 repetition rate 차이를 막대로 그린 그림">
 
-**결론:** dropout, LayerNorm, shortcut은 어느 쪽으로 바꿔도 val loss가 나빠졌다. repetition rate가 가장 낮은 dropout 0은 overfitting이 가장 심했다. val loss를 낮춘 것은 parameter 수를 키운 것뿐이고, 학습 시간이 약 5배 들었다. 모델을 한 번 더 키우는 비용은 우리 compute budget을 넘는다. 그래서 pretraining을 이미 마친 KoGPT2로 넘어간다.
+**결론:** dropout, LayerNorm, shortcut은 어느 쪽으로 바꿔도 val loss가 A보다 나빠졌다. repetition rate가 가장 낮은 dropout 0은 overfitting이 가장 심했다. val loss를 낮춘 것은 모델을 키운 것(parameter 66만 → 217만)뿐이다.
+
++) 모델을 키우니 학습 시간이 B의 약 5배(7–8분 → 39분)가 들었다. 한 번 더 키우는 비용은 우리 compute budget을 넘는다. 그래서 pretraining을 이미 마친 KoGPT2로 넘어간다.
 
 <br>
 
