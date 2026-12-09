@@ -62,15 +62,7 @@
 
 ## ablation study: dropout, LayerNorm, shortcut, 모델 크기
 
-**가설:** dropout, LayerNorm, shortcut을 바꿔도 val loss는 seed spread 안에 머문다. 모델을 키우면 repetition rate가 내려간다.
-
-<img src="experiments/figures/ablation_dropout.png" width="720" alt="dropout 0, 0.1, 0.3에 따른 val loss와 repetition rate">
-
-<img src="experiments/figures/ablation_vs_baseline.png" width="720" alt="기준을 0으로 놓고, LayerNorm 끄기, shortcut 끄기, 모델 키우기의 val loss와 repetition rate 차이를 막대로 그린 그림">
-
-**결론:** dropout은 0.2에서 val loss가 가장 낮았지만, 0.1보다 0.02 낮은 데 그쳤다. dropout을 줄일수록 repetition rate가 내려갔지만, 가장 낮은 0은 학습 글을 외운 모델이었다(overfitting). LayerNorm과 shortcut은 끄면 val loss가 나빠졌다. val loss를 크게 낮춘 것은 모델을 키운 것(parameter 66만 → 217만, −0.30)뿐이고, 이때 repetition rate는 seed 범위가 B와 겹쳐서 달라졌다고 말할 수 없다.
-
-+) repetition rate가 dropout을 따라 움직이는 이유는 찾지 못했다. 재 본 원인 후보 여섯 가지: [docs/repetition-rate-causes.md](docs/repetition-rate-causes.md)
+[docs/ablation-study.md](docs/ablation-study.md)
 
 <br>
 
