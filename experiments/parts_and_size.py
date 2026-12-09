@@ -19,8 +19,16 @@ Run from the repository root (about 40 minutes on CPU):
     python experiments/parts_and_size.py
 
 Writes experiments/results/parts_and_size.json after every run and data/exp_light_<run>.pth.
+
+More seeds for chosen runs (about 2.5 minutes per A run):
+
+    python experiments/parts_and_size.py --seeds 1 2 3 \
+        --runs dropout_0 dropout_0.3 no_layernorm no_shortcut
+
+Writes experiments/results/parts_and_size_seeds.json, keyed by run then seed.
 """
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -98,6 +106,21 @@ def make_loader(text, tokenizer, batch_size, shuffle, drop_last):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--seeds", type=int, nargs="+")
+    parser.add_argument("--runs", nargs="+", choices=list(EXPERIMENTS))
+    arguments = parser.parse_args()
+    if arguments.seeds is None:
+        seeds = [42]
+        json_path = RESULTS_DIR / "parts_and_size.json"
+    else:
+        seeds = arguments.seeds
+        json_path = RESULTS_DIR / "parts_and_size_seeds.json"
+    if arguments.runs is None:
+        run_names = list(EXPERIMENTS)
+    else:
+        run_names = arguments.runs
+
     tokenizer = BPETokenizer(vocab_size=LIGHT_DATA["vocab_size"]).load(
         ROOT / LIGHT_DATA["vocab_path"]
     )
@@ -105,11 +128,11 @@ def main():
     val_text = (ROOT / "data" / "nsmc_lm_val.txt").read_text(encoding="utf-8")
     prompts = many_review_prompts(val_text, PROMPT_COUNT)
     val_loader = make_loader(val_text, tokenizer, 64, shuffle=False, drop_last=False)
-    json_path = RESULTS_DIR / "parts_and_size.json"
 
     train_loaders = {}
     results = {}
-    for name, (setting_name, build_model) in EXPERIMENTS.items():
+    for name in run_names:
+        (setting_name, build_model) = EXPERIMENTS[name]
         settings = RUNS[setting_name]
         train_chars = settings["train_chars"]
         if train_chars is None:
@@ -122,21 +145,37 @@ def main():
                 shuffle=True,
                 drop_last=True,
             )
-        (model, history, train_seconds) = train_run(
-            name, settings, train_loaders[setting_name], val_loader, build_model=build_model
-        )
-        rates = repetition_per_prompt(model, tokenizer, prompts)
-        parameter_count = sum(parameter.numel() for parameter in model.parameters())
-        results[name] = {
-            "setting": setting_name,
-            "parameters": parameter_count,
-            "train_seconds": train_seconds,
-            "history": history,
-            "repetition": mean(rates),
-            "per_prompt": rates,
-        }
-        log(f"{name}: repetition {mean(rates):.3f}, {parameter_count:,} parameters")
-        json_path.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
+        for seed in seeds:
+            if seed == 42:
+                checkpoint_name = name
+            else:
+                checkpoint_name = f"{name}_seed{seed}"
+            (model, history, train_seconds) = train_run(
+                checkpoint_name,
+                settings,
+                train_loaders[setting_name],
+                val_loader,
+                seed=seed,
+                build_model=build_model,
+            )
+            rates = repetition_per_prompt(model, tokenizer, prompts)
+            parameter_count = sum(parameter.numel() for parameter in model.parameters())
+            row = {
+                "setting": setting_name,
+                "parameters": parameter_count,
+                "train_seconds": train_seconds,
+                "history": history,
+                "repetition": mean(rates),
+                "per_prompt": rates,
+            }
+            if arguments.seeds is None:
+                results[name] = row
+            else:
+                results.setdefault(name, {})[str(seed)] = row
+            log(f"{checkpoint_name}: repetition {mean(rates):.3f}")
+            json_path.write_text(
+                json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
     log("done")
 
 
