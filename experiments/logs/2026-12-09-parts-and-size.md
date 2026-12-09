@@ -1,4 +1,4 @@
-# 모델 장치와 모델 크기: 1단계의 한계 확인 (2026-12-09)
+# dropout, LayerNorm, shortcut과 모델 크기: 1단계의 한계 확인 (2026-12-09)
 
 ## 왜 하나
 
@@ -49,3 +49,11 @@ Problem 1(사전)과 Problem 2(질문-답변 데이터)는 이 장치들로 건�
 
 - dropout 0은 네 seed 모두 val loss가 10 epoch 근처에서 가장 낮았다가 다시 올랐다(seed 42: 4.876 → 5.182).
 - 모델 키우기 학습 중에는 다른 세션도 같은 CPU를 썼을 수 있다.
+
+## 해석 (에이전트가 제안하고 내가 받은 문장)
+
+용어는 사이트 용어집 § "LLM (week14-15)"을 따른다.
+
+1. **seed와 변경의 크기:** val loss의 seed spread는 0.012로 작다. dropout 비율, LayerNorm 유무, shortcut 유무를 바꾸면 val loss가 seed spread보다 크게 바뀌었다(+0.03에서 +0.66). repetition rate의 seed spread는 크다(A 0.046, base 0.165, B 0.174). 그런데도 이 네 가지 변경은 repetition rate를 seed spread보다 크게 바꿨다(−0.10에서 +0.45). epoch와 학습 데이터 양은 그러지 못했다.
+2. **repetition rate가 낮으면 좋은가:** 아니다. repetition rate가 가장 낮은 dropout 0(0.041)은 overfitting이 가장 심해서, val loss가 10 epoch 뒤 다시 올라 5.19가 됐다. repetition rate는 val loss와 함께 봐야 한다.
+3. **1단계의 한계:** dropout 비율, LayerNorm 유무, shortcut 유무를 바꾸면 val loss가 모두 나빠졌다. dropout은 0.1이 0, 0.3보다 좋았다. val loss를 낮춘 것은 parameter 수를 키운 것뿐이고(B 평균 4.14 → 3.84, seed 1개), 학습 시간이 약 5배 들었다. 한 단계 더 키우는 비용이 CPU 시간 한계를 넘는다. 그래서 pretraining을 이미 마친 KoGPT2로 넘어간다.
