@@ -6,6 +6,7 @@ tokenizer (1,000 entries), so only the amount of model training changes:
     base  first 100,000 chars, 5 epochs
     A     first 100,000 chars, 20 epochs
     B     all 1,378,687 chars, 5 epochs
+    C     all 1,378,687 chars, stopped at A's tokens seen (equal_tokens.py)
 
 Each setting has four training seeds (42, 1, 2, 3). Uses the saved checkpoints only; it trains
 nothing. For each model: greedy, 40 new tokens, the first 200 val review prompts (the same
@@ -46,6 +47,7 @@ CHECKPOINTS = {
     "base": {str(seed): name for seed, name in SEED_CHECKPOINTS.items()},
     "A": {"42": "exp_light_A.pth", **{str(s): f"exp_light_A_seed{s}.pth" for s in [1, 2, 3]}},
     "B": {"42": "exp_light_B.pth", **{str(s): f"exp_light_B_seed{s}.pth" for s in [1, 2, 3]}},
+    "C": {str(s): f"exp_light_C_seed{s}.pth" for s in [42, 1, 2, 3]},
 }
 
 
@@ -56,7 +58,7 @@ def write_markdown(results, path):
         "`experiments/problem1_model_broken.py`가 잰 값이다. 모두 Light tokenizer(vocab size 1,000).",
         "greedy, 새 token 40개, 학습에 쓰지 않은 리뷰(val) 첫머리 prompt 200개.",
         "broken character 비율: 새로 나온 글자 중 `�`의 비율, prompt별로 잰 뒤 평균.",
-        "base: 10만 자 5 epoch, A: 10만 자 20 epoch, B: 138만 자 5 epoch.",
+        "base: 10만 자 5 epoch, A: 10만 자 20 epoch, B: 138만 자 5 epoch, C: 138만 자, tokens seen은 A와 같음.",
         "",
         "fragment token 비율: 새로 나온 token 중 fragment token의 비율.",
         "",

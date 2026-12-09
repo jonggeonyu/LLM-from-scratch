@@ -181,6 +181,7 @@ def plot_model_broken(results, path):
         ("base", "base\n10만 자 · 5 epoch"),
         ("A", "A\n10만 자 · 20 epoch"),
         ("B", "B\n138만 자 · 5 epoch"),
+        ("C", "C\n138만 자 · tokens seen = A"),
     ]
     panels = [
         (
