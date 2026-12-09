@@ -1,4 +1,4 @@
-"""The README's "stage 1을 거친 모델" picture: the Basic model's try_model.py output.
+"""The README's "Basic: epoch와 temperature, dataset size를 조정한 모델" picture: try_model.py output.
 
 Same window as experiments/readme_opening.py and the same question. The text is what
 try_model.py prints for the question (COMMAND; "…" stands for it), captured while this
@@ -36,8 +36,8 @@ OUTPUT_LABELS = ("  (greedy) ", "  (t=0.5) ")
 # only the first; "after_first" tints the lines after the first and numbers the last.
 MARKS = [
     (SENTENCES[0], "'�' (bytes eb 8d), '�' (bytes b8)", 1, "all"),
-    (SENTENCES[0], "3.4%  ')'", 4, "all"),
-    (SENTENCES[0], ")을 다행을 준다.", 2, "all"),
+    (SENTENCES[0], "3.4%  ')'", 2, "all"),
+    (SENTENCES[0], ")을 다행을 준다.", 4, "all"),
     (SENTENCES[0], "어설픈", 3, "last"),
 ]
 

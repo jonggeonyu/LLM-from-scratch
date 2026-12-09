@@ -1,4 +1,4 @@
-"""The README's stage 3 pictures: Basic fine-tuned on Chatbot_data, without and with eos.
+"""The README's Chatbot_data pictures: Basic fine-tuned on Chatbot_data, without and with eos.
 
 Same window, question, seed, and temperatures as experiments/readme_stage1_model.py. The
 models are seed 42 of experiments/chatbot_eos.py. try_model.py asks each question as
@@ -19,8 +19,8 @@ WINDOWS = {
     "chatbot_no_eos": (
         [
             (SENTENCES[0], FRAGMENTS, 1, "all"),
-            (SENTENCES[0], "2.9%  ' 그'", 4, "all"),
-            (SENTENCES[0], "그럴 때가 있죠.", 2, "all"),
+            (SENTENCES[0], "2.9%  ' 그'", 2, "all"),
+            (SENTENCES[0], "그럴 때가 있죠.", 4, "all"),
             (SENTENCES[0], "Q: 짝녀한테 연락해줘.", 3, "all"),
         ],
         "Basic + Chatbot_data fine-tuning · eos 없음 · seed 42 · 질문은 \"Q: 질문\\nA:\"로 넣음",
@@ -29,8 +29,8 @@ WINDOWS = {
     "chatbot_eos": (
         [
             (SENTENCES[0], FRAGMENTS, 1, "all"),
-            (SENTENCES[0], "4.9%  ' 그'", 4, "all"),
-            (SENTENCES[0], "그럴 수도 있어요.", 2, "all"),
+            (SENTENCES[0], "4.9%  ' 그'", 2, "all"),
+            (SENTENCES[0], "그럴 수도 있어요.", 4, "all"),
         ],
         "Basic + Chatbot_data fine-tuning · eos 있음 · seed 42 · 질문은 \"Q: 질문\\nA:\"로 넣음",
         "readme_stage3_eos.png",
