@@ -1,117 +1,141 @@
-# 과제 - mini GPT LLM 구현
+<!-- readme: archetype=team -->
+<p align="center">
+  <img src="docs/images/LLM-from-scratch_README_banner.png" width="100%" alt="MINI GPT 배너. 나만의 작은 GPT는 질문에 답할 수 있을까? 같은 질문 '너는 어떤 걸로 학습된 모델이니?'에 Light(parameter 66만)는 broken character가 섞인 글을, KoGPT2(parameter 1억 2516만)는 되묻는 말 '그럼, 그건 뭐지?'를 되풀이하고, Chatbot_data로 fine-tuning한 Basic(parameter 295만)은 '그럴 수도 있어요.' 뒤에 eos로 멈춘다">
+</p>
 
-PyTorch 기본 모듈로 작은 GPT 계열 언어 모델을 구현하며 대규모 언어 모델(LLM)의 기본 개념과 동작 원리를 이해하는 교육용 과제입니다.
+[![lint](https://github.com/jonggeonyu/LLM-from-scratch/actions/workflows/lint.yml/badge.svg?branch=main)](https://github.com/jonggeonyu/LLM-from-scratch/actions/workflows/lint.yml) ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white) ![PyTorch](https://img.shields.io/badge/PyTorch-2.15%20CPU%20only-EE4C2C?logo=pytorch&logoColor=white) [![NSMC](https://img.shields.io/badge/dataset-NSMC-555)](https://github.com/e9t/nsmc) [![Chatbot_data](https://img.shields.io/badge/dataset-Chatbot__data-555)](https://github.com/songys/Chatbot_data) [![KoGPT2](https://img.shields.io/badge/pretrained-KoGPT2-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/skt/kogpt2-base-v2)
 
-목표는 자연스러운 문장 생성이나 분류 정확도 경쟁이 아닙니다. 다음 흐름을 코드와 실험으로 연결하고, 각 구성 요소가 왜 필요한지 설명하는 것이 목표입니다.
+[처음 본 출력](#처음-본-출력) · [Problem 1](#problem-1-broken-character) · [Problem 2](#problem-2-val-loss) · [Problem 3](#problem-3-repetition-rate) · [ablation study](#ablation-study-dropout-layernorm-shortcut-모델-크기) · [Basic](#basic-epoch와-temperature-dataset-size를-조정한-모델) · [KoGPT2](#kogpt2-그대로) · [Chatbot_data](#chatbot_data로-학습한-basic)
 
-```text
-text -> BPE token -> next-token Dataset -> embedding
-     -> causal self-attention -> TransformerBlock x N -> logits -> loss / generation
-     -> out_head 교체 -> 마지막 non-pad 위치 -> 감성 분류
-```
+# 처음 본 출력
 
-세부 과제 안내는 함께 배포된 과제 문서 「과제 - GPT LLM 구현」을 먼저 읽으세요.
+<img src="experiments/figures/readme_opening.png" width="100%" alt="Day 8 Light 모델의 터미널 출력. ① broken character, ② 1등 후보 1.5%, ③ 반복, ④ 질문과 상관없는 리뷰에 번호가 붙어 있다">
 
-## 빠른 시작
+<table>
+<tr>
+<td width="50%" valign="top"><h3>① broken character</h3><code>vocab_size</code>가 너무 작아서 글자가 fragment token으로 잘린 걸까?</td>
+<td width="50%" valign="top"><h3>② val loss</h3>다음 token을 못 맞힌다. epoch나 dataset size가 모자라서일까?</td>
+</tr>
+<tr>
+<td valign="top"><h3>③ repetition rate</h3>같은 말을 반복한다. greedy 때문일까, epoch나 dataset size가 모자라서일까?</td>
+<td valign="top"><h3>④ no-answer</h3>질문에 답하지 않는다. 다음 token 맞히기로만 학습했기 때문일까?</td>
+</tr>
+</table>
 
-```bash
-conda create -n gpt-lab python=3.12 -y
-conda activate gpt-lab
-pip install -r requirements.txt
-python download_data.py
+Light 모델로 ①, ②, ③을 실험했다. ④는 뒤에서 KoGPT2로 다룬다.
 
-python tools/selfcheck.py --day 1
-```
+- independent variable을 하나씩 바꾸고, 같은 설정을 <ins>seed 4개</ins>로 학습했다.
+- 한쪽 설정의 seed 4개가 **모두** 다른 쪽 seed 4개보다 좋을 때만 "달라졌다"고 판단했다.
+- base는 Light 설정 그대로(10만 자, 5 epoch)다. A는 epoch를 20으로, B는 dataset size를 138만 자로 키웠다. C는 B의 글을 A와 같은 token 수만큼(약 1.4 epoch) 읽었다.
 
-Day 1은 코드 없이 LLM과 GPT의 기본 개념을 공부하는 날입니다. TODO 구현은 Day 2의 BPE부터 시작합니다. 처음에는 전체 테스트가 실패하는 것이 정상입니다. 현재 Day의 TODO를 직접 구현하고 해당 테스트부터 통과시키세요.
+## Problem 1. broken character
 
-모든 명령은 프로젝트 루트(`README.md`가 있는 폴더)에서 실행합니다.
+**가설:** vocab size가 너무 작아서, 한 글자가 fragment token 여러 개로 잘린다.
 
-### Mac
+<img src="experiments/figures/problem1_sentence.png" width="720" alt="vocab size별로 쪼갠 질문. 빨간 칸이 fragment token">
 
-1. [Miniconda](https://docs.conda.io/en/latest/miniconda.html)를 설치합니다. Apple Silicon은 `arm64`, Intel Mac은 `x86_64` 설치 파일을 선택합니다.
-2. 터미널을 새로 열고 위 "빠른 시작" 명령을 순서대로 실행합니다.
+<img src="experiments/figures/problem1_vocab_sweep.png" width="720" alt="vocab size별 multi-token character 비율">
 
-### Windows
+**결론:** vocab size를 1,000에서 5,000으로 키우니 multi-token character 비율이 0.164에서 0.032로 줄었다. vocabulary를 만드는 글을 10만 자에서 138만 자로 늘려도 비율은 그대로였다. vocabulary 칸 수가 정해져 있어서, 어떤 글자가 잘릴지만 바뀌었다.
 
-1. [Miniconda](https://docs.conda.io/en/latest/miniconda.html) Windows 설치 파일을 설치합니다.
-2. 시작 메뉴에서 **Anaconda Prompt (miniconda3)** 를 열고 프로젝트 폴더로 이동합니다.
-   ```bat
-   cd C:\path\to\gpt-lab-v2
-   ```
-3. 위 "빠른 시작" 명령을 순서대로 실행합니다. PowerShell에서 `conda activate`가 동작하지 않으면 `conda init powershell` 실행 후 터미널을 다시 엽니다.
+**가설:** epoch나 dataset size를 늘리면 모델이 내는 broken character가 준다.
 
-### Colab
+**결론:** vocab size는 1,000 그대로인데도 broken character가 줄었다. epoch를 늘린 A가 base보다, 같은 글자 수를 읽되 dataset size를 키운 C가 A보다 seed 4개 모두 낮았다. C와 B는 범위가 겹쳤다.
 
-모델 학습에는 GPU 런타임을 권장합니다. `gpt-lab.ipynb`를 Colab에서 열고 **런타임 -> 런타임 유형 변경**에서 GPU를 선택한 뒤 맨 위 환경설정 셀을 실행하면 저장소 URL과 GitHub token을 묻습니다. 저장소 URL은 `https://github.com/USERNAME/gpt-lab-v2`처럼 입력하고, 공개 저장소라면 token 입력란에서 Enter를 누릅니다.
+## Problem 2. val loss
 
-### 데이터
+**가설:** 같은 text dataset으로 epoch를 늘려도, dataset size를 키워도 val loss가 내려간다.
 
-`python download_data.py`가 NSMC 원본을 내려받아 다음 파일을 `data/`에 만듭니다. 노트북은 파일이 없으면 자동으로 실행합니다. 생성된 데이터와 checkpoint는 `.gitignore`에 포함되어 있으므로 commit하지 않습니다.
+<img src="experiments/figures/problem4_A_zoom.png" width="720" alt="A: 10만 자를 20 epoch 학습할 때 10 epoch 이후의 val loss">
 
-| 파일 | 용도 |
-| --- | --- |
-| `data/nsmc_lm_train.txt`, `data/nsmc_lm_val.txt` | next-token 사전 학습 텍스트 |
-| `data/nsmc_sentiment_{train,val,test}.jsonl` | 감성 분류 데이터 |
-| `data/nsmc_bpe_vocab_smoke.json`, `data/nsmc_bpe_vocab_light.json` | 제공 BPE vocabulary |
+<img src="experiments/figures/problem4_A_vs_B_val.png" width="720" alt="같은 글자 수를 읽었을 때 A(10만 자)와 B(138만 자)의 val loss">
 
-## 직접 구현하는 범위
+**결론:** epoch를 늘리니 val loss는 예상대로 내려갔지만, 15 epoch부터는 seed spread 안에서만 움직였다. 같은 글자 수를 읽었을 때는 dataset size를 키운 B가 그 뒤로도 계속 내려갔다. epoch보다 dataset size의 효과가 컸다.
 
-| Day | 파일 | 구현 대상 |
-| ---: | --- | --- |
-| 2 | `src/bpe.py` | `get_pair_counts`, `merge_pair`, `BPETokenizer.train`의 병합 루프 |
-| 3 | `src/dataset.py` | `GPTDatasetV1.__init__`의 슬라이딩 윈도 루프 |
-| 4 | `src/attention_practice.py` | `scaled_dot_product_attention` (Day 5에서 재사용) |
-| 5 | `src/attention.py` | `MultiHeadAttention.forward` |
-| 6 | `src/model.py` | `LayerNorm.forward`, `FeedForward.__init__`의 `self.layers`, `TransformerBlock.forward` |
-| 7 | `src/model.py` | `GPTModel.forward`, `generate_text_simple` |
-| 7 | `src/train.py` | `calc_loss_batch` |
-| 8 | `src/finetune.py` | `prepare_for_classification`, `last_token_logits` |
+## Problem 3. repetition rate
 
-이름과 구조는 교재 코드(`GPTDatasetV1`, `MultiHeadAttention`, `GPTModel`, `train_model_simple`, `train_classifier_simple` 등)를 따릅니다. BPE의 특수 token·encode·decode·save·load, `create_dataloader_v1`, 각 모듈의 생성자, GELU, `train_model_simple`·평가·checkpoint·sampling(`src/train.py`), 감성 데이터셋과 `train_classifier_simple`(`src/finetune.py`), 실행 규모별 설정(`src/configs.py`)은 제공됩니다. 제공 코드를 다시 작성할 필요는 없지만 핵심 함수가 어디서 호출되는지는 읽어야 합니다.
+**가설:** greedy 대신 temperature로 뽑으면 repetition rate는 줄지만 글은 더 망가진다. epoch를 늘리면 repetition rate가 오르고, dataset size를 키우면 내려간다.
 
-TODO의 docstring에는 입력·출력 shape, 지켜야 할 조건, 자주 하는 실수가 있습니다. 그것만으로 막히면 `HINTS.md`의 힌트를 1단계부터 하나씩 여세요. 몇 단계 힌트를 사용했는지 `REPORT.md`의 "참고와 AI 사용"에 기록합니다.
+<img src="experiments/figures/problem3_temperature.png" width="720" alt="base 모델에서 temperature를 0에서 1.5로 올릴 때 repetition rate와 broken character 비율">
 
-## Day별 진행
+<img src="experiments/figures/problem3_seed_repetition.png" width="720" alt="학습 seed별 repetition rate. base, A, B 각 4개">
 
-Day는 학습 순서를 구분하는 이름입니다. 현재 Day의 테스트와 개념 질문을 확인했다면 날짜를 기다리지 말고 다음 Day로 진행하세요.
+**결론:** temperature를 0.5로만 올려도 repetition rate가 0.209에서 0.004로 떨어졌고, 1.0부터는 broken character가 늘었다(base 모델 seed 42 하나로 잼). epoch와 dataset size는 seed 4개 범위가 base와 겹쳐서, repetition rate를 바꿨다고 말할 수 없다. seed만 바꿔도 repetition rate가 0.123에서 0.288까지 움직였다.
 
-각 Day의 TODO를 작성하기 전에 교재 『밑바닥부터 만들면서 배우는 LLM』의 해당 범위를 먼저 읽습니다. 읽을 범위와 교재와 다른 점은 과제 문서의 각 Day 절에 있습니다.
+## ablation study: dropout, LayerNorm, shortcut, 모델 크기
 
-| Day | 주제 | 먼저 읽을 교재 | 확인 명령 |
-| ---: | --- | --- | --- |
-| 1 | LLM과 GPT 기본 개념 (코드 없음) | 1장 전체(1.1~1.8) | `python tools/selfcheck.py --day 1` |
-| 2 | byte-level BPE | 2.1~2.5 | `python tools/selfcheck.py --day 2` |
-| 3 | Next-token Dataset과 Embedding | 2.6~2.8 | `python tools/selfcheck.py --day 3` |
-| 4 | Single-head Attention | 3.1~3.4, 3.5.1 | `python tools/selfcheck.py --day 4` |
-| 5 | Causal Multi-Head Attention | 3.5.2~3.5.3, 3.6 | `python tools/selfcheck.py --day 5` |
-| 6 | LayerNorm, FeedForward, TransformerBlock | 4.1~4.5 | `python tools/selfcheck.py --day 6` |
-| 7 | GPTModel, loss, greedy generation, Smoke 실행 | 4.6~4.7, 5.1.1~5.1.3, 5.2, 5.4 | `python tools/selfcheck.py --day 7 --trace` |
-| 8 | 감성 분류 head, Light 실행, 여건에 따른 Basic 확장 | 6.1~6.3, 6.5~6.7 | `python tools/selfcheck.py --day 8` |
+<details>
+<summary>펼쳐 보기</summary>
 
-Day 1의 교재 1장 읽기 안내와 참고 자료(영상, 인터랙티브 시각화, 한국어 자료)는 과제 문서 7.1절에 있습니다. 모든 Day를 마치면 `python tools/selfcheck.py --all`로 전체 테스트를 확인하고 `REPORT.md`를 완성합니다.
+**가설:** dropout, LayerNorm, shortcut을 바꿔도 val loss는 seed spread 안에 머문다. 모델을 키우면 repetition rate가 내려간다.
 
-실행 규모는 Unit -> Smoke -> Light -> Basic 순서로 넓힙니다. 설정은 `src/configs.py`에 있으며, tokenizer와 모델의 vocabulary 크기가 같은지 `assert_vocab_match`로 확인합니다.
+<img src="experiments/figures/ablation_dropout.png" width="720" alt="dropout 0, 0.05, 0.1, 0.2, 0.3에 따른 val loss와 repetition rate">
 
-| 규모 | 데이터·설정 | 진행 기준 |
-| --- | --- | --- |
-| Smoke | 5천 자, vocab 300, context 32 | 반드시 실행 |
-| Light | 10만 자, vocab 1000, context 64 | Smoke 통과 후 이어서 실행 |
-| Basic | 사전 학습 텍스트 전체(약 140만 자), vocab 3000, context 128 | 여건이 허락하는 범위까지 실행 |
+<img src="experiments/figures/ablation_vs_baseline.png" width="720" alt="기준을 0으로 놓고, LayerNorm 끄기, shortcut 끄기, 모델 키우기의 val loss와 repetition rate 차이를 막대로 그린 그림">
 
-## AI 활용
+**결론:** dropout은 0.2에서 val loss가 가장 낮았지만, 0.1보다 0.02 낮은 데 그쳤다. dropout을 줄일수록 repetition rate가 내려갔지만, 가장 낮은 0은 학습 글을 외운 모델이었다(overfitting). LayerNorm과 shortcut은 끄면 val loss가 나빠졌다. val loss를 크게 낮춘 것은 모델을 키운 것(parameter 66만 → 217만, −0.30)뿐이고, 이때 repetition rate는 seed 범위가 B와 겹쳐서 달라졌다고 말할 수 없다.
 
-AI는 개념 이해, PyTorch API 확인, 자신이 작성한 코드의 오류 메시지 해석에 사용할 수 있습니다. TODO 함수 전체 구현이나 테스트 정답 코드를 생성해 붙여 넣는 용도로 사용하지 않습니다. 받은 설명은 작은 tensor, 테스트, PyTorch 공식 동작 중 하나로 직접 검증하고 `REPORT.md`에 기록합니다.
+자세히: [dropout](docs/ablation-study.md#dropout) · [LayerNorm 끄기](docs/ablation-study.md#layernorm-끄기) · [shortcut 끄기](docs/ablation-study.md#shortcut-끄기) · [모델 키우기](docs/ablation-study.md#모델-키우기)
 
-## 완료 기준
+</details>
 
-```bash
-python tools/selfcheck.py --all
-```
+<img src="experiments/figures/model_size.png" width="720" alt="parameter 수에 따른 val loss, 66만에서 217만까지 여섯 점">
 
-- 직접 구현 대상 TODO 완성과 전체 테스트 통과
-- Smoke 실행 후 Light, 가능한 범위의 Basic 실행과 결과 기록
-- BPE, embedding, causal self-attention, TransformerBlock, next-token loss, autoregressive generation, classification의 역할을 코드 없이 설명
-- `REPORT.md`와 AI·참고 기록 작성
+<br>
 
-자연스러운 생성 결과, 높은 분류 정확도, 하이퍼파라미터 탐색 결과는 완료 기준이 아닙니다.
+# Basic: epoch와 temperature, dataset size를 조정한 모델
+
+<img src="experiments/figures/readme_stage1_model.png" width="100%" alt="Basic 모델의 터미널 출력. 처음 본 출력과 같은 질문에 greedy와 temperature 0.5로 답한다. ① 질문의 fragment token, ② 1등 후보 3.4%, ③ 두 번 나온 '어설픈', ④ 질문과 상관없는 리뷰에 번호가 붙어 있다">
+
+<table>
+<tr>
+<td width="50%" valign="top"><h3>① broken character</h3><code>vocab_size</code> 1,000 → 3,000. 질문의 fragment token이 10개 → 2개로 줄었고, 출력에 broken character가 없다.</td>
+<td width="50%" valign="top"><h3>② val loss</h3>1등 후보 1.5% → 3.4%. tokenizer가 달라 val loss 대신 bits per byte로 비교하면 2.673 → 1.910. 같은 몸통의 ablation study "모델 키우기"(1.897)와 거의 같다.</td>
+</tr>
+<tr>
+<td valign="top"><h3>③ repetition rate</h3>greedy에서 "어설픈"이 두 번 나온다(3-token 묶음 38개 중 1개). temperature 0.5에서는 되풀이가 없다.</td>
+<td valign="top"><h3>④ no-answer</h3>그대로다. 리뷰로만 학습했으니 리뷰를 이어 쓴다.</td>
+</tr>
+</table>
+
+<br>
+
+# dataset size와 model size(parameter)가 크면 대화가 가능할까?
+
+## KoGPT2 그대로
+
+KoGPT2의 parameter를 우리 `GPTModel`에 그대로 넣었다(`experiments/kogpt2_load.py`). Hugging Face 원본과 logits 차이는 1.05e-05다.
+
+<img src="experiments/figures/readme_stage2_kogpt2.png" width="100%" alt="KoGPT2의 터미널 출력. 앞 두 그림과 같은 질문에 greedy와 temperature 0.5로 답한다. ① 글자를 통째로 담은 token, ② 1등 후보 29.6%, ③ 되묻는 문장의 되풀이, ④ 답 대신 되묻는 '그럼, 그건 뭐지?'에 번호가 붙어 있다">
+
+### ④ no-answer
+
+여전히 답하지 않는다. 질문을 따옴표 속 대사로 읽고(1등 후보 `"\n`) 다음 대사를 이어 쓴다. 다음 token 맞히기로만 학습해서 질문에 답하지 않는다는 가설은 틀리지 않았다.
+
+<br>
+
+# Chatbot_data로 학습한 Basic
+
+| 항목 | 내용 |
+|---|---|
+| dataset | [Chatbot_data](https://github.com/songys/Chatbot_data): 한국어 일상 대화 질문-답변 pair 11,823개 |
+| 모델 | NSMC 리뷰로 학습한 위의 Basic (`vocab_size` 3,000, context 128, `emb_dim` 192, 6 heads, 4 layers, parameter 2,954,112개) |
+| 학습 | pair 10,641개로 fine-tuning |
+| 비교 | 답 끝에 eos를 붙인 것과 붙이지 않은 것, seed 4개씩 |
+
+## `<eos>` token
+
+<details open>
+<summary>token ID 그림</summary>
+
+<img src="experiments/figures/readme_stage3_eos_tokens.png" width="100%" alt="ChatbotData.csv 첫 pair '12시 땡! / 하루가 또 가네요.'의 학습용 token ID. eos 없음은 '네요.⏎'(1691)로 끝나고 다음 정답이 다음 pair의 질문 Q(85)라서 답 뒤에 질문을 지어낸다. eos 있음은 '네요.'(1121) 뒤에 eos(3)가 붙어 다음 정답이 eos라서 생성이 여기서 멈춘다">
+
+</details>
+
+## tokenizing 뒤에 `<eos>`를 붙이지 않은 경우
+
+<img src="experiments/figures/readme_stage3_no_eos.png" width="100%" alt="eos 없이 fine-tuning한 Basic의 터미널 출력. 같은 질문을 'Q: 질문, A:' 형식으로 넣었다. ① 질문의 fragment token, ② 1등 후보 2.9%, ③ 답 뒤에 지어낸 다음 질문, ④ 무난한 답 '그럴 때가 있죠.'에 번호가 붙어 있다">
+
+## tokenizing 뒤에 `<eos>`를 붙인 경우
+
+<img src="experiments/figures/readme_stage3_eos.png" width="100%" alt="eos를 붙여 fine-tuning한 Basic의 터미널 출력. ① 질문의 fragment token, ② 1등 후보 4.9%, ④ 무난한 답 '그럴 수도 있어요.'에 번호가 붙어 있다. 답 끝에서 멈춘다">

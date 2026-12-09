@@ -1,0 +1,18 @@
+[
+  {
+    "context": 1024,
+    "val_loss": 5.000063121318817,
+    "val_tokens": 65398,
+    "val_bytes": 293879,
+    "bits_per_byte": 1.6052620530114912,
+    "seconds": 113.0
+  },
+  {
+    "context": 128,
+    "val_loss": 5.158772759139538,
+    "val_tokens": 65398,
+    "val_bytes": 293879,
+    "bits_per_byte": 1.6562155215696246,
+    "seconds": 83.2
+  }
+]
