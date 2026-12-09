@@ -26,6 +26,8 @@
 - 1단계 § 해석 3번이 넘어가는 이유다: val loss를 더 낮추는 손잡이는 parameter 수를 키우는 것뿐이고, 그 비용이 CPU 시간 한계를 넘는다.
 - 불러오기: `experiments/kogpt2_load.py`. Hugging Face와 logits 차이 1.05e-05: [results/kogpt2_problem2.md](results/kogpt2_problem2.md) § 불러오기 확인
 - Problem 2 질문 3개의 출력(판정 전): [results/kogpt2_problem2.md](results/kogpt2_problem2.md) § 출력
+- 왜 KoGPT2를 가져왔나, 이야기 초안과 eos 실험 설계: [logs/2026-12-10-stage2-v1.md](logs/2026-12-10-stage2-v1.md)
+- NSMC val bits per byte, Light, Basic, KoGPT2: [results/kogpt2_bits_per_byte.md](results/kogpt2_bits_per_byte.md)
 
 ## 3단계: 대화가 되게 하기 (남음)
 
