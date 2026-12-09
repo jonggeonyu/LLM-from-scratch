@@ -47,3 +47,9 @@
 | val loss 평균 | 5.189 | 4.879 | 4.793 | 4.774 | 4.822 |
 
 - 그림: [../figures/ablation_dropout.png](../figures/ablation_dropout.png) (다섯 점).
+
+## self-reinforcement: dropout을 세게 건 모델일수록 같은 말을 다시 쓸 확률을 더 빨리 올리나 (돌리기 전에 적음)
+
+- **배경:** 원인 후보 다섯 가지(학습 글 베끼기, 1등 확률, 흔한 token, 줄바꿈, "덜 배워서")는 맞지 않았다. Xu et al.(NeurIPS 2022, "Learning to Break the Loop")은 문장이 context에 한 번 나오면 모델이 그 문장을 다시 쓸 확률을 올리고, 반복될수록 더 올린다고 보고했다(self-reinforcement).
+- **확인 방법:** val 리뷰 100개(리뷰 + 줄바꿈이 6–12 token)를 5번 이어 붙여 모델에 한 번에 넣는다. 반복마다 그 리뷰의 token에 준 확률의 평균을 잰다(각 반복의 첫 token은 뺀다). dropout 0, 0.05, 0.1, 0.2, 0.3 × 학습 seed 4개 = checkpoint 20개. 학습은 하지 않는다. 스크립트: `experiments/self_reinforcement.py`.
+- **예측:** 생략("예측은 생략할게").
