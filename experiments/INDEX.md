@@ -30,6 +30,7 @@
 - NSMC val bits per byte, Light, Basic, KoGPT2: [results/kogpt2_bits_per_byte.md](results/kogpt2_bits_per_byte.md)
 - KoGPT2를 NSMC 리뷰로 더 학습(transfer learning, 0.12 epoch): [results/kogpt2_nsmc_transfer.md](results/kogpt2_nsmc_transfer.md)
 
-## 3단계: 대화가 되게 하기 (남음)
+## 3단계: 대화가 되게 하기 (진행 중)
 
 - 1단계에서 찾은 관계(epoch와 overfitting, temperature와 repetition rate, dropout과 val loss)로 가설을 먼저 세운 뒤 fine-tuning한다.
+- eos 실험(Chatbot_data로 Basic fine-tuning, eos 있음과 없음, seed 4개씩, 판정 전): [results/chatbot_eos.md](results/chatbot_eos.md). 설계와 예측: [logs/2026-12-10-stage2-v1.md](logs/2026-12-10-stage2-v1.md) § eos 실험
