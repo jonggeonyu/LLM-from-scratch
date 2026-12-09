@@ -40,6 +40,8 @@
 
 **결론:** temperature를 0.5로만 올려도 repetition rate가 0.209에서 0.004로 떨어졌고, 1.0부터는 broken character가 늘었다(base 모델 seed 42 하나로 잼). epoch와 dataset size는 seed 4개 범위가 base와 겹쳐서, repetition rate를 바꿨다고 말할 수 없다. seed만 바꿔도 repetition rate가 0.123에서 0.288까지 움직였다.
 
++) ablation study에서 찾은 것: dropout을 키울수록 repetition rate가 올랐다(dropout 0 → 0.3에서 0.041 → 0.316). 줄이면 반복은 줄지만, 학습 글을 외운 모델이 된다. 이유는 여섯 가지를 재 봤지만 찾지 못했다: [docs/repetition-rate-causes.md](docs/repetition-rate-causes.md)
+
 ## Problem 1. 글자가 깨진다
 
 **가설:** vocab size가 너무 작아서, 한 글자가 fragment token 여러 개로 잘린다.
@@ -71,8 +73,6 @@
 <img src="experiments/figures/ablation_vs_baseline.png" width="720" alt="기준을 0으로 놓고, LayerNorm 끄기, shortcut 끄기, 모델 키우기의 val loss와 repetition rate 차이를 막대로 그린 그림">
 
 **결론:** dropout은 0.2에서 val loss가 가장 낮았지만, 0.1보다 0.02 낮은 데 그쳤다. dropout을 줄일수록 repetition rate가 내려갔지만, 가장 낮은 0은 학습 글을 외운 모델이었다(overfitting). LayerNorm과 shortcut은 끄면 val loss가 나빠졌다. val loss를 크게 낮춘 것은 모델을 키운 것(parameter 66만 → 217만, −0.30)뿐이고, 이때 repetition rate는 seed 범위가 B와 겹쳐서 달라졌다고 말할 수 없다.
-
-+) repetition rate가 dropout을 따라 움직이는 이유는 찾지 못했다. 재 본 원인 후보 여섯 가지: [docs/repetition-rate-causes.md](docs/repetition-rate-causes.md)
 
 +) 모델을 키우니 학습 시간이 B의 약 5배(7–8분 → 39분)가 들었다. 한 번 더 키우는 비용은 우리 compute budget을 넘는다. 그렇다면 parameter 수와 dataset size를 끝까지 키운 모델은 네 Problem을 고칠까? pretraining을 마친 KoGPT2로 확인했다.
 
