@@ -52,8 +52,6 @@
 
 **가설:** epoch나 dataset size를 늘리면 모델이 내는 broken character가 준다.
 
-<img src="experiments/figures/problem1_model_broken.png" width="720" alt="base, A, C, B 각 seed 4개의 fragment token 비율과 broken character 비율">
-
 **결론:** vocab size는 1,000 그대로인데도 broken character가 줄었다. epoch를 늘린 A가 base보다, 같은 글자 수를 읽되 dataset size를 키운 C가 A보다 seed 4개 모두 낮았다. C와 B는 범위가 겹쳤다.
 
 ## Problem 2. 질문에 답하지 않는다
