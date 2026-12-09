@@ -123,10 +123,10 @@ KoGPT2의 parameter를 우리 `GPTModel`에 그대로 넣었다(`experiments/kog
 
 </details>
 
-## eos 없음
+## tokenizing 뒤에 `<eos>`를 붙이지 않은 경우
 
 <img src="experiments/figures/readme_stage3_no_eos.png" width="100%" alt="eos 없이 fine-tuning한 Basic의 터미널 출력. 같은 질문을 'Q: 질문, A:' 형식으로 넣었다. ① 질문의 fragment token, ② 1등 후보 2.9%, ③ 답 뒤에 지어낸 다음 질문, ④ 무난한 답 '그럴 때가 있죠.'에 번호가 붙어 있다">
 
-## eos 있음
+## tokenizing 뒤에 `<eos>`를 붙인 경우
 
 <img src="experiments/figures/readme_stage3_eos.png" width="100%" alt="eos를 붙여 fine-tuning한 Basic의 터미널 출력. ① 질문의 fragment token, ② 1등 후보 4.9%, ④ 무난한 답 '그럴 수도 있어요.'에 번호가 붙어 있다. 답 끝에서 멈춘다">

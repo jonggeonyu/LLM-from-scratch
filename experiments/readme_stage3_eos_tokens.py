@@ -22,10 +22,10 @@ SUBSCRIPTS = "₁₂₃₄"
 SOURCE = "experiments/chatbot_eos.py · pair_ids(…)"
 NOTE = "ChatbotData.csv 첫 pair · Basic tokenizer (vocab_size 3,000) · 위: token, 아래: token ID"
 
-# variant -> (tag, how the pair was built, what the correct next token makes the model do, tone)
+# variant -> (what the correct next token makes the model do, tone)
 ROWS = {
-    "no_eos": ("eos 없음", "tokenizing 뒤에 eos를 붙이지 않는다", "답 뒤에 질문을 지어낸다", "bad"),
-    "eos": ("eos 있음", "tokenizing 뒤에 eos를 붙인다", "생성이 여기서 멈춘다", "good"),
+    "no_eos": ("답 뒤에 질문을 지어낸다", "bad"),
+    "eos": ("생성이 여기서 멈춘다", "good"),
 }
 
 PAGE = (
@@ -41,10 +41,7 @@ html, body {{ margin: 0; background: #fff; }}
 body {{ padding: 4px 30px 40px; width: {width}px; box-sizing: border-box; }}
 .pairs {{ padding: .9rem 1.2rem 1rem; color: #5c6166; font: 15px/1.4 var(--font-block); }}
 .row + .row {{ margin-top: 22px; padding-top: 18px; border-top: 1px dashed #e6e6e6; }}
-.head {{ display: flex; align-items: baseline; gap: 10px; }}
-.tag {{ padding: 1px 8px; border-radius: 4px; background: #f0f1f2; color: #3f3f3f; font-weight: 700; }}
-.how {{ color: #8a9199; font-size: 14px; }}
-.tokens {{ display: flex; align-items: flex-end; gap: 3px; margin-top: 30px; }}
+.tokens {{ display: flex; align-items: flex-end; gap: 3px; margin-top: 22px; }}
 .token {{ position: relative; display: flex; flex-direction: column; align-items: center; min-width: 32px;
   padding: 4px 5px 2px; border: 1px solid transparent; border-radius: 5px; background: #f3f4f5; white-space: pre; }}
 .token small {{ color: #8a9199; font-size: 11px; }}
@@ -94,7 +91,7 @@ def token_labels(tokenizer, ids):
 
 def render_row(tokenizer, ids, next_id, shared_count, variant):
     """One variant: its tokens, the next pair's first token if it is the answer, and the effect."""
-    (tag, how, effect, tone) = ROWS[variant]
+    (effect, tone) = ROWS[variant]
     eos_id = tokenizer.get_eos_id()
     sequence = ids + [next_id]
     labels = token_labels(tokenizer, sequence)
@@ -114,8 +111,7 @@ def render_row(tokenizer, ids, next_id, shared_count, variant):
         )
     effect_line = f"'{labels[last]}' 다음 정답이 {labels[last + 1]} → {effect}"
     return (
-        f'<div class="row"><div class="head"><span class="tag">{tag}</span>'
-        f'<span class="how">{html.escape(how)}</span></div>'
+        f'<div class="row">'
         f'<div class="tokens">{"".join(boxes)}</div>'
         f'<div class="effect {tone}">{html.escape(effect_line)}</div></div>'
     )
