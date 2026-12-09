@@ -42,7 +42,7 @@ ROWS = [
     # (label, vocabulary file or None for KoGPT2)
     ("Light\n1,000 · 10만 자", "1k_100k"),
     ("vocab size를 3배\n3,000 · 10만 자", "3k_100k"),
-    ("dataset의 크기를 늘림\n1,000 · 138만 자", "1k_1.38M"),
+    ("tokenizer용 dataset을 늘림\n1,000 · 138만 자", "1k_1.38M"),
     ("KoGPT2\n51,200", None),
 ]
 
@@ -114,12 +114,12 @@ def plot_broken_share(fragments, path):
         axis.text(bar.get_x() + bar.get_width() / 2, share + 0.003, f"{share:.3f}", ha="center")
     axis.set_ylabel("깨진 글자의 비율")
     axis.set_ylim(0, 0.2)
-    axis.set_title("val 리뷰에서 깨진 글자의 비율 (공백 뺀 96,164자)", loc="left")
+    axis.set_title("학습에 쓰지 않은 리뷰 9.6만 자에서 깨진 글자의 비율", loc="left")
     kogpt2 = fragments["runs"]["KoGPT2"]["val"]
     figure.text(
         0.01,
         0.01,
-        f"KoGPT2(51,200개): {kogpt2['not_whole_share']:.3f}, 남은 것은 대부분 <unk> ({kogpt2['unk']}자)",
+        f"KoGPT2(vocab size 51,200): {kogpt2['not_whole_share']:.3f}, 남은 것은 대부분 <unk> ({kogpt2['unk']}자)",
         fontsize=9,
         color="gray",
     )
@@ -131,8 +131,8 @@ def plot_broken_share(fragments, path):
 def plot_vocab_sweep(sweep, path):
     figure, axis = plt.subplots(figsize=(7, 4.5))
     for text_name, label, color, marker in [
-        ("100k", "10만 자로 만든 목록", "tab:blue", "o"),
-        ("1.38M", "138만 자로 만든 목록", "tab:orange", "s"),
+        ("100k", "10만 자로 만든 vocab", "tab:blue", "o"),
+        ("1.38M", "138만 자로 만든 vocab", "tab:orange", "s"),
     ]:
         sizes = [int(size) for size in sweep[text_name]]
         shares = [row["share"] for row in sweep[text_name].values()]
@@ -140,10 +140,10 @@ def plot_vocab_sweep(sweep, path):
     axis.set_xscale("log")
     axis.set_xticks(sizes, [f"{size:,}" for size in sizes])
     axis.minorticks_off()
-    axis.set_xlabel("목록 크기 (vocab size, 로그 눈금)")
+    axis.set_xlabel("vocab size (로그 눈금)")
     axis.set_ylabel("깨진 글자의 비율")
     axis.set_ylim(bottom=0)
-    axis.set_title("목록 크기별 val 리뷰의 깨진 글자 비율", loc="left")
+    axis.set_title("vocab size별, 학습에 쓰지 않은 리뷰 9.6만 자에서 깨진 글자의 비율", loc="left")
     axis.legend()
     axis.grid(alpha=0.3)
     figure.tight_layout()

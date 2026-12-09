@@ -169,7 +169,7 @@ def write_markdown(results, path):
         "조각: 한 글자의 byte가 token 두 개 이상에 나뉘어 들어감. unk: 글자가 `<unk>`가 됨.",
         "예측: `experiments/logs/2026-12-09-problem1-v1.md`.",
         "",
-        "| tokenizer | 목록 크기 | 목록을 만든 글 | 글자째 남지 않은 비율 | 조각 | unk | 조각난 글자 종류 | token 수 |",
+        "| tokenizer | vocab size | vocab을 만든 글 | 글자째 남지 않은 비율 | 조각 | unk | 조각난 글자 종류 | token 수 |",
         "|---|---:|---|---:|---:|---:|---:|---:|",
     ]
     for name, row in results["runs"].items():

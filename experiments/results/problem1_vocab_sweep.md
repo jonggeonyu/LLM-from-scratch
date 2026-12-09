@@ -1,8 +1,8 @@
-# 목록 크기별 깨진 글자의 비율 (tokenizer만)
+# vocab size별 깨진 글자의 비율 (tokenizer만)
 
 `experiments/problem1_vocab_sweep.py`가 잰 값이다. val 리뷰 전체, 공백을 뺀 글자.
 
-| 목록 크기 | 10만 자로 만든 목록 | 138만 자로 만든 목록 |
+| vocab size | 10만 자로 만든 vocab | 138만 자로 만든 vocab |
 |---:|---:|---:|
 | 500 | 0.383 | 0.382 |
 | 1,000 | 0.164 | 0.164 |
