@@ -1,8 +1,9 @@
-"""README figure for dropout in the ablation study (experiments/logs/2026-12-09-parts-and-size.md).
+"""README figure for dropout in the ablation study (experiments/logs/2026-12-09-parts-and-size.md,
+experiments/logs/2026-12-10-dropout-randomness.md).
 
-Two panels on one x axis, dropout 0, 0.1 (A) and 0.3, all with the A setting (100,000 chars,
-20 epochs): val loss on top, repetition rate below. The line joins the seed means; the shaded
-band spans the four seeds at each dropout. It reads saved results only.
+Two panels on one x axis, dropout 0, 0.05, 0.1 (A), 0.2 and 0.3, all with the A setting
+(100,000 chars, 20 epochs): val loss on top, repetition rate below. The line joins the seed
+means; the shaded band spans the four training seeds at each dropout. It reads saved results only.
 
     python experiments/dropout_figure.py
 
@@ -13,21 +14,37 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
-from ablation_figure import FIGURES_DIR, baselines, changes, mean  # noqa: E402
+from ablation_figure import FIGURES_DIR, baselines, changes, load_json, mean  # noqa: E402
 
 plt.rcParams["font.family"] = ["NanumGothic", "DejaVu Sans"]
 
-RATES = [0.0, 0.1, 0.3]
+RATES = [0.0, 0.05, 0.1, 0.2, 0.3]
+
+
+def rate_runs(rate):
+    """Seed values of the dropout_randomness.py runs at one rate (training seeds 42, 1, 2, 3)."""
+    rows = [
+        row
+        for row in load_json("dropout_randomness.json").values()
+        if row["mask_seed"] is None and row["drop_rate"] == rate
+    ]
+    return {
+        "val_loss": [row["history"]["val_loss"][-1] for row in rows],
+        "repetition": [row["repetition"] for row in rows],
+    }
 
 
 def per_rate():
-    """{key: [seed values at dropout 0, 0.1, 0.3]} for val_loss and repetition."""
+    """{key: [seed values at each of RATES]} for val_loss and repetition."""
     runs = changes()
-    a = baselines()["A"]
-    return {
-        key: [runs["dropout_0"][key], a[key], runs["dropout_0.3"][key]]
-        for key in ("val_loss", "repetition")
-    }
+    by_rate = [
+        runs["dropout_0"],
+        rate_runs(0.05),
+        baselines()["A"],
+        rate_runs(0.2),
+        runs["dropout_0.3"],
+    ]
+    return {key: [values[key] for values in by_rate] for key in ("val_loss", "repetition")}
 
 
 def plot(path):
@@ -65,7 +82,7 @@ def plot(path):
         # Inverted so that the better side (lower val loss, less repetition) is up.
         axis.invert_yaxis()
     axes[0].legend(loc="lower right", fontsize=9)
-    axes[1].set_xticks(RATES, ["0", "0.1\n(기준 A)", "0.3"])
+    axes[1].set_xticks(RATES, ["0", "0.05", "0.1\n(기준 A)", "0.2", "0.3"])
     axes[1].set_xlabel("dropout 비율 (학습할 때 지우는 값의 비율)")
     figure.text(
         0.01,
