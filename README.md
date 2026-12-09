@@ -5,9 +5,9 @@
 
 [![lint](https://github.com/jonggeonyu/LLM-from-scratch/actions/workflows/lint.yml/badge.svg?branch=main)](https://github.com/jonggeonyu/LLM-from-scratch/actions/workflows/lint.yml) ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white) ![PyTorch](https://img.shields.io/badge/PyTorch-2.15%20CPU%20only-EE4C2C?logo=pytorch&logoColor=white) [![NSMC](https://img.shields.io/badge/dataset-NSMC-555)](https://github.com/e9t/nsmc) [![Chatbot_data](https://img.shields.io/badge/dataset-Chatbot__data-555)](https://github.com/songys/Chatbot_data) [![KoGPT2](https://img.shields.io/badge/pretrained-KoGPT2-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/skt/kogpt2-base-v2)
 
-[처음 본 출력](#처음-본-출력) · [Problem 1](#problem-1-broken-character) · [Problem 2](#problem-2-val-loss) · [Problem 3](#problem-3-repetition-rate) · [ablation study](#ablation-study-dropout-layernorm-shortcut-모델-크기) · [Basic](#basic-epoch와-temperature-dataset-size를-조정한-모델) · [KoGPT2](#kogpt2-그대로) · [Chatbot_data](#chatbot_data로-학습한-basic)
+[Mini-GPT와의 첫 만남](#mini-gpt와의-첫-만남) · [Problem 1](#problem-1-broken-character) · [Problem 2](#problem-2-val-loss) · [Problem 3](#problem-3-repetition-rate) · [ablation study](#ablation-study-dropout-layernorm-shortcut-모델-크기) · [Basic](#basic-epoch와-temperature-dataset-size를-조정한-모델) · [KoGPT2](#kogpt2-그대로) · [Chatbot_data](#chatbot_data로-학습한-basic)
 
-# 처음 본 출력
+# Mini-GPT와의 첫 만남
 
 <img src="experiments/figures/readme_opening.png" width="100%" alt="Day 8 Light 모델의 터미널 출력. ① broken character, ② 1등 후보 1.5%, ③ 반복, ④ 질문과 상관없는 리뷰에 번호가 붙어 있다">
 
@@ -85,7 +85,7 @@ Light 모델로 ①, ②, ③을 실험했다. ④는 뒤에서 KoGPT2로 다룬
 
 # Basic: epoch와 temperature, dataset size를 조정한 모델
 
-<img src="experiments/figures/readme_stage1_model.png" width="100%" alt="Basic 모델의 터미널 출력. 처음 본 출력과 같은 질문에 greedy와 temperature 0.5로 답한다. ① 질문의 fragment token, ② 1등 후보 3.4%, ③ 두 번 나온 '어설픈', ④ 질문과 상관없는 리뷰에 번호가 붙어 있다">
+<img src="experiments/figures/readme_stage1_model.png" width="100%" alt="Basic 모델의 터미널 출력. Mini-GPT와의 첫 만남과 같은 질문에 greedy와 temperature 0.5로 답한다. ① 질문의 fragment token, ② 1등 후보 3.4%, ③ 두 번 나온 '어설픈', ④ 질문과 상관없는 리뷰에 번호가 붙어 있다">
 
 <table>
 <tr>
