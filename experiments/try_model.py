@@ -6,6 +6,10 @@ Run from the repository root after the notebook has saved a checkpoint:
     python experiments/try_model.py --scale smoke
     python experiments/try_model.py --scale basic   # data/exp_basic.pth (experiments/basic_run.py)
     python experiments/try_model.py --scale kogpt2  # pretrained KoGPT2 (experiments/kogpt2_load.py)
+    python experiments/try_model.py --scale chatbot_eos     # Basic + Chatbot_data, eos after answers
+    python experiments/try_model.py --scale chatbot_no_eos  # the same without eos
+
+The chatbot scales ask each sentence as "Q: {sentence}\\nA:", stop at eos, and print the answer alone.
 
 At the prompt, type a sentence, or one of these commands:
 
@@ -49,7 +53,11 @@ SCALES = {
     "smoke": (SMOKE_CONFIG, SMOKE_DATA, "data/smoke_ckpt.pth"),
     "light": (LIGHT_CONFIG, LIGHT_DATA, "data/light_ckpt.pth"),
     "basic": (BASIC_CONFIG, BASIC_DATA, "data/exp_basic.pth"),
+    "chatbot_eos": (BASIC_CONFIG, BASIC_DATA, "data/chatbot/exp_eos_42.pth"),
+    "chatbot_no_eos": (BASIC_CONFIG, BASIC_DATA, "data/chatbot/exp_no_eos_42.pth"),
 }
+# Basic fine-tuned on Chatbot_data (experiments/chatbot_eos.py): asked as "Q: {sentence}\nA:".
+CHAT_SCALES = {"chatbot_eos", "chatbot_no_eos"}
 PRETRAINED = {"kogpt2": load_kogpt2}
 
 
@@ -90,8 +98,8 @@ def print_next_token_table(model, tokenizer, prompt_ids, context_length, tempera
         print(f"    {probability:6.1%}  {show_token(tokenizer, token_id)}")
 
 
-def continue_ids(model, prompt_ids, context_length, temperature, top_k, new_tokens):
-    """Token IDs of the prompt followed by new_tokens generated ones."""
+def continue_ids(model, prompt_ids, context_length, temperature, top_k, new_tokens, eos_id=None):
+    """Token IDs of the prompt followed by up to new_tokens generated ones (stops at eos_id)."""
     output_ids = generate(
         model,
         torch.tensor([prompt_ids]),
@@ -99,8 +107,31 @@ def continue_ids(model, prompt_ids, context_length, temperature, top_k, new_toke
         context_length,
         temperature=temperature,
         top_k=top_k,
+        eos_id=eos_id,
     )
     return output_ids[0].tolist()
+
+
+def prompt_for(tokenizer, sentence, chat):
+    if chat:
+        return tokenizer.encode(f"Q: {sentence}\nA:")
+    else:
+        return tokenizer.encode(sentence)
+
+
+def eos_for(tokenizer, chat):
+    if chat:
+        return tokenizer.get_eos_id()
+    else:
+        return None
+
+
+def shown_text(tokenizer, ids, prompt_ids, chat):
+    """A chat model's output is its answer alone; any other model's is prompt plus output."""
+    if chat:
+        return tokenizer.decode(ids[len(prompt_ids) :])
+    else:
+        return tokenizer.decode(ids)
 
 
 def print_prompt_tokens(tokenizer, prompt_ids):
@@ -115,17 +146,19 @@ def output_label(temperature):
         return f"t={temperature:g}"
 
 
-def run_sentences(model, tokenizer, context_length, sentences, temperatures, seed):
+def run_sentences(model, tokenizer, context_length, sentences, temperatures, seed, chat=False):
     for sentence in sentences:
         print(f"\n> {sentence}")
-        prompt_ids = tokenizer.encode(sentence)
+        prompt_ids = prompt_for(tokenizer, sentence, chat)
         print_prompt_tokens(tokenizer, prompt_ids)
         print_next_token_table(model, tokenizer, prompt_ids, context_length, temperatures[0])
         for temperature in temperatures:
             if seed is not None:
                 torch.manual_seed(seed)
-            ids = continue_ids(model, prompt_ids, context_length, temperature, None, 40)
-            print(f"  ({output_label(temperature)}) {tokenizer.decode(ids)}")
+            ids = continue_ids(
+                model, prompt_ids, context_length, temperature, None, 40, eos_for(tokenizer, chat)
+            )
+            print(f"  ({output_label(temperature)}) {shown_text(tokenizer, ids, prompt_ids, chat)}")
 
 
 def main():
@@ -138,10 +171,11 @@ def main():
 
     (model, tokenizer, config) = load_model(args.scale)
     context_length = config["context_length"]
+    chat = args.scale in CHAT_SCALES
     print(f"{args.scale}: vocab {config['vocab_size']}, context {context_length}")
     if args.sentences:
         run_sentences(
-            model, tokenizer, context_length, args.sentences, args.temperatures, args.seed
+            model, tokenizer, context_length, args.sentences, args.temperatures, args.seed, chat
         )
         return
 
@@ -175,7 +209,7 @@ def main():
                 print("  unknown command")
             continue
 
-        prompt_ids = tokenizer.encode(line)
+        prompt_ids = prompt_for(tokenizer, line, chat)
         print_prompt_tokens(tokenizer, prompt_ids)
         print_next_token_table(
             model, tokenizer, prompt_ids, context_length, settings["temperature"]
@@ -195,8 +229,9 @@ def main():
                 settings["temperature"],
                 top_k,
                 settings["new_tokens"],
+                eos_for(tokenizer, chat),
             )
-            print(f"  ({sample_number + 1}) {tokenizer.decode(ids)}")
+            print(f"  ({sample_number + 1}) {shown_text(tokenizer, ids, prompt_ids, chat)}")
 
 
 if __name__ == "__main__":

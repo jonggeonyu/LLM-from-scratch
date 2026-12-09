@@ -81,7 +81,7 @@
 
 # stage 1을 거친 모델
 
-<img src="experiments/figures/readme_stage1_model.png" width="100%" alt="Basic 모델의 터미널 출력. 처음 본 출력과 같은 두 질문에 greedy와 temperature 0.5로 답한다. ① 질문의 fragment token, ② 질문과 상관없는 리뷰, ③ 반복되는 '정말 재미있어요', ④ 1등 후보 3.4%에 번호가 붙어 있다">
+<img src="experiments/figures/readme_stage1_model.png" width="100%" alt="Basic 모델의 터미널 출력. 처음 본 출력과 같은 질문에 greedy와 temperature 0.5로 답한다. ① 질문의 fragment token, ② 질문과 상관없는 리뷰, ③ 두 번 나온 '어설픈', ④ 1등 후보 3.4%에 번호가 붙어 있다">
 
 <table>
 <tr>
@@ -89,7 +89,7 @@
 <td width="50%" valign="top"><h3>② 질문에 답하지 않는다</h3>그대로다. 리뷰로만 학습했으니 리뷰를 이어 쓴다. stage 2, 3에서 다룬다.</td>
 </tr>
 <tr>
-<td valign="top"><h3>③ 같은 말을 반복한다</h3>greedy는 아직 "정말 재미있어요"를 되풀이한다. temperature 0.5에서는 되풀이가 사라진다.</td>
+<td valign="top"><h3>③ 같은 말을 반복한다</h3>greedy에서 "어설픈"이 두 번 나온다(3-token 묶음 38개 중 1개). temperature 0.5에서는 되풀이가 없다.</td>
 <td valign="top"><h3>④ 다음 token을 못 맞힌다</h3>1등 후보 1.5% → 3.4%. bits per byte 2.673 → 1.910. 같은 몸통의 stage 1 bigger(1.897)와 거의 같다.</td>
 </tr>
 </table>
@@ -102,7 +102,7 @@
 
 KoGPT2의 parameter를 우리 `GPTModel`에 그대로 넣었다(`experiments/kogpt2_load.py`). Hugging Face 원본과 logits 차이는 1.05e-05다.
 
-<img src="experiments/figures/readme_stage2_kogpt2.png" width="100%" alt="KoGPT2의 터미널 출력. 앞 두 그림과 같은 두 질문에 greedy와 temperature 0.5로 답한다. ① 글자를 통째로 담은 token, ② 질문과 상관없는 해시태그, ③ 되풀이되는 '그럼, 그건 뭐지?', ④ 1등 후보 29.6%에 번호가 붙어 있다">
+<img src="experiments/figures/readme_stage2_kogpt2.png" width="100%" alt="KoGPT2의 터미널 출력. 앞 두 그림과 같은 질문에 greedy와 temperature 0.5로 답한다. ① 글자를 통째로 담은 token, ② 답 대신 되묻는 '그럼, 그건 뭐지?', ③ 그 문장의 되풀이, ④ 1등 후보 29.6%에 번호가 붙어 있다">
 
 <table>
 <tr>
@@ -128,3 +128,24 @@ KoGPT2의 parameter를 우리 `GPTModel`에 그대로 넣었다(`experiments/kog
 <br>
 
 # stage 3: 대화
+
+Chatbot_data의 질문-답변 pair 10,641개로 Basic을 fine-tuning했다. 답 끝에 eos를 붙인 것과 붙이지 않은 것을 seed 4개씩 비교했다.
+
+## eos 없음
+
+<img src="experiments/figures/readme_stage3_no_eos.png" width="100%" alt="eos 없이 fine-tuning한 Basic의 터미널 출력. 같은 질문을 'Q: 질문, A:' 형식으로 넣었다. ① 질문의 fragment token, ② 무난한 답 '그럴 때가 있죠.', ③ 답 뒤에 지어낸 다음 질문, ④ 1등 후보 2.9%에 번호가 붙어 있다">
+
+## eos 있음
+
+<img src="experiments/figures/readme_stage3_eos.png" width="100%" alt="eos를 붙여 fine-tuning한 Basic의 터미널 출력. ① 질문의 fragment token, ② 무난한 답 '그럴 수도 있어요.', ④ 1등 후보 4.9%에 번호가 붙어 있다. 답 끝에서 멈춘다">
+
+<table>
+<tr>
+<td width="50%" valign="top"><h3>① 글자가 깨진다</h3>Basic의 tokenizer를 그대로 써서, 질문의 fragment token 2개는 남는다. 출력에는 깨진 글자가 없다.</td>
+<td width="50%" valign="top"><h3>② 질문에 답하지 않는다</h3>답 모양은 생겼다. 하지만 어느 질문에나 붙는 무난한 답이다. 학습하지 않은 질문 200개에 서로 다른 답이 28–68개뿐이었다.</td>
+</tr>
+<tr>
+<td valign="top"><h3>③ 같은 말을 반복한다</h3>eos 없음은 답 뒤에 다음 "Q: … A: …"를 지어내며 이어 쓴다(repetition rate 0.096–0.161). eos 있음은 답 끝에서 멈춘다(0.000, seed 4개 모두).</td>
+<td valign="top"><h3>④ 다음 token을 못 맞힌다</h3>1등 후보 3.4%(Basic) → 4.9%.</td>
+</tr>
+</table>

@@ -1,6 +1,6 @@
 """The README's opening picture: the Day 8 Light model's raw try_model.py output.
 
-Both questions in one Carbon code window, in the study site's style (benjohnbill.github.io
+The first question in one Carbon code window, in the study site's style (benjohnbill.github.io
 assets/site.css and assets/code-window.css, Ayu Light). Same text as
 experiments/logs/2026-12-08-light-first-try.md. Only the four Problem spots get the site's mark
 tint and a circled number; the README's Problem grid repeats the numbers. Headless Chrome draws
@@ -43,28 +43,13 @@ LINES = [
     [("      1.3%  ' 영화'", None)],
     [("      1.3%  '거'", None)],
     [("      1.0%  ' '", None)],
-    [("  (1) ", None), ("이거리는 ㅌ이 없는건가 있는건가 있는건는건....", 2)],
+    [
+        ("  (1) ", None),
+        ("이거리는 ㅌ이", 2),
+        (" ", None),
+        ("없는건가 있는건가 있는건는건....", 3),
+    ],
     [("      이 있는건는 ", None), ("OOO�", 1), ("이다. 이영화가 있는건", None)],
-    [("", None)],
-    [("> 옹알이를 할 줄 아니..?", None)],
-    [
-        (
-            "  12 tokens: ['�' (bytes ec 98), '�' (bytes b9), '�' (bytes ec 95), '�' (bytes 8c),"
-            " '이', '를', ' 할', ' �' (bytes 20 ec a4), '�' (bytes 84), ' 아니', '..', '?']",
-            None,
-        )
-    ],
-    [("  next-token top 5:", None)],
-    [("      2.0%  '이'", None)],
-    [("      1.6%  ' '", None)],
-    [("      1.4%  ' 영화'", None)],
-    [("      1.3%  '�' (bytes ec)", None)],
-    [("      1.2%  '\\n'", None)],
-    [
-        ("  (1) 이 ", None),
-        ("없는건는건는건는건는건가 있는건가 있는건가 있는건가 있는건는건가 있는건는건는건가", 3),
-        ("는", None),
-    ],
 ]
 DIM_LINE = re.compile(r"\s*(next-token|\d+ tokens:)")
 
