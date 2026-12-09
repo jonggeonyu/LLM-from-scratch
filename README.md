@@ -72,6 +72,8 @@
 
 **결론:** dropout은 0.2에서 val loss가 가장 낮았지만, 0.1보다 0.02 낮은 데 그쳤다. dropout을 줄일수록 repetition rate가 내려갔지만, 가장 낮은 0은 학습 글을 외운 모델이었다(overfitting). LayerNorm과 shortcut은 끄면 val loss가 나빠졌다. val loss를 크게 낮춘 것은 모델을 키운 것(parameter 66만 → 217만, −0.30)뿐이고, 이때 repetition rate는 seed 범위가 B와 겹쳐서 달라졌다고 말할 수 없다.
 
++) repetition rate가 dropout을 따라 움직이는 이유는 찾지 못했다. 재 본 원인 후보 여섯 가지: [docs/repetition-rate-causes.md](docs/repetition-rate-causes.md)
+
 +) 모델을 키우니 학습 시간이 B의 약 5배(7–8분 → 39분)가 들었다. 한 번 더 키우는 비용은 우리 compute budget을 넘는다. 그렇다면 parameter 수와 dataset size를 끝까지 키운 모델은 네 Problem을 고칠까? pretraining을 마친 KoGPT2로 확인했다.
 
 <br>
