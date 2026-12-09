@@ -32,11 +32,51 @@
 
 ## Problem 3. 같은 말을 반복한다
 
+**가설:** greedy 대신 temperature로 뽑으면 repetition rate는 줄지만 글은 더 망가진다. epoch를 늘리면 repetition rate가 오르고, dataset size를 키우면 내려간다.
+
+<img src="experiments/figures/problem3_temperature.png" width="720" alt="base 모델에서 temperature를 0에서 1.5로 올릴 때 repetition rate와 broken character 비율">
+
+<img src="experiments/figures/problem3_seed_repetition.png" width="720" alt="학습 seed별 repetition rate. base, A, B 각 4개">
+
+**결론:** temperature를 0.5로만 올려도 repetition rate가 0.209에서 0.004로 떨어졌고, 1.0부터는 broken character가 늘었다(base 모델 seed 42 하나로 잼). epoch와 dataset size는 seed 4개 범위가 base와 겹쳐서, repetition rate를 바꿨다고 말할 수 없다. seed만 바꿔도 repetition rate가 0.123에서 0.288까지 움직였다.
+
 ## Problem 1. 글자가 깨진다
+
+**가설:** vocab size가 너무 작아서, 한 글자가 fragment token 여러 개로 잘린다.
+
+<img src="experiments/figures/problem1_sentence.png" width="720" alt="vocab size별로 쪼갠 질문. 빨간 칸이 fragment token">
+
+<img src="experiments/figures/problem1_vocab_sweep.png" width="720" alt="vocab size별 multi-token character 비율">
+
+**결론:** vocab size를 1,000에서 5,000으로 키우니 multi-token character 비율이 0.164에서 0.032로 줄었다. vocabulary를 만드는 글을 10만 자에서 138만 자로 늘려도 비율은 그대로였다. vocabulary 칸 수가 정해져 있어서, 어떤 글자가 잘릴지만 바뀌었다.
+
+**가설:** epoch나 dataset size를 늘리면 모델이 내는 broken character가 준다.
+
+<img src="experiments/figures/problem1_model_broken.png" width="720" alt="base, A, C, B 각 seed 4개의 fragment token 비율과 broken character 비율">
+
+**결론:** vocab size는 1,000 그대로인데도 broken character가 줄었다. epoch를 늘린 A가 base보다, 같은 글자 수를 읽되 dataset size를 키운 C가 A보다 seed 4개 모두 낮았다. C와 B는 범위가 겹쳤다.
 
 ## Problem 2. 질문에 답하지 않는다
 
+**가설:** 다음 token 맞히기로만 학습했으니, epoch나 dataset size를 늘려도 리뷰다워질 뿐 질문에 답하지는 않는다. 질문-답변 훈련 없이 답변다워지면 이 가설은 틀렸다.
+
+**결론:** Light 모델로는 재지 않았다. base, A, B, C 모두 답이 0개로 나올 것이 거의 확실해서, 0 대 0으로는 independent variable의 효과를 보여 줄 수 없다. 이 가설은 stage 2에서, pretraining만 하고 fine-tuning은 하지 않은 KoGPT2로 시험한다.
+
 ## ablation study: dropout, LayerNorm, shortcut, 모델 크기
+
+**가설:** dropout, LayerNorm, shortcut을 바꿔도 val loss는 seed spread 안에 머문다. 모델을 키우면 repetition rate가 내려간다.
+
+| independent variable | 기준 | seed | val loss | repetition rate | 학습 시간 |
+|---|---|---:|---|---|---|
+| 없음 (A) | | 4 | 4.785–4.797 | 0.124–0.170 | 130–160초 |
+| dropout 0.1 → 0 | A | 4 | 5.182–5.206 | 0.038–0.047 | 108–122초 |
+| dropout 0.1 → 0.3 | A | 4 | 4.812–4.832 | 0.257–0.413 | 147–164초 |
+| LayerNorm 끄기 | A | 4 | 4.857–4.875 | 0.053–0.099 | 116–120초 |
+| shortcut 끄기 | A | 4 | 5.399–5.501 | 0.518–0.627 | 127–145초 |
+| 없음 (B) | | 4 | 4.120–4.158 | 0.168–0.342 | 395–476초 |
+| parameter 66만 → 217만 | B | 1 | 3.841 | 0.391 | 2,365초 |
+
+**결론:** dropout, LayerNorm, shortcut은 어느 쪽으로 바꿔도 val loss가 나빠졌다. repetition rate가 가장 낮은 dropout 0은 overfitting이 가장 심했다. val loss를 낮춘 것은 parameter 수를 키운 것뿐이고, 학습 시간이 약 5배 들었다. 모델을 한 번 더 키우는 비용은 우리 compute budget을 넘는다. 그래서 pretraining을 이미 마친 KoGPT2로 넘어간다.
 
 <br>
 

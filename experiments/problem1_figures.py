@@ -178,10 +178,10 @@ def mean(values):
 def plot_model_broken(results, path):
     """Two panels, one dot per training seed: fragment tokens and broken characters."""
     groups = [
-        ("base", "base\n10만 자 · 5 epoch"),
-        ("A", "A\n10만 자 · 20 epoch"),
-        ("B", "B\n138만 자 · 5 epoch"),
-        ("C", "C\n138만 자 · tokens seen = A"),
+        ("base", "base\n10만 자\n5 epoch"),
+        ("A", "A\n10만 자\n20 epoch"),
+        ("C", "C\n138만 자\nA만큼 읽음"),
+        ("B", "B\n138만 자\n5 epoch"),
     ]
     panels = [
         (
@@ -204,7 +204,8 @@ def plot_model_broken(results, path):
     figure.text(
         0.01,
         0.01,
-        "점 = 학습 seed 하나(42, 1, 2, 3), 가로선 = 평균. 모두 vocab size 1,000, greedy, prompt 200개.",
+        "점 = 학습 seed 하나(42, 1, 2, 3), 가로선 = 평균. C = 138만 자를 A와 같은 약 200만 자만큼만 읽음."
+        " 모두 vocab size 1,000, greedy, prompt 200개.",
         fontsize=9,
         color="gray",
     )
