@@ -101,7 +101,9 @@ def train():
     with Pool(len(SIZES), initializer=setup) as pool:
         for name, row in pool.imap_unordered(run, SIZES):
             results[name] = row
-            JSON_PATH.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
+            JSON_PATH.write_text(
+                json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
     log("done")
 
 
@@ -143,8 +145,12 @@ def plot(path):
     )
     for count, value in points:
         axis.annotate(
-            f"{value:.3f}", (count / 1e4, value), xytext=(8, 0), textcoords="offset points",
-            va="center", fontsize=10,
+            f"{value:.3f}",
+            (count / 1e4, value),
+            xytext=(8, 0),
+            textcoords="offset points",
+            va="center",
+            fontsize=10,
         )
     axis.set_xlabel("parameter 수 (만 개)")
     axis.set_title("val loss (위가 좋음), B 설정: 138만 자, 5 epoch", loc="left", fontsize=11)

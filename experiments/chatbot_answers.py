@@ -44,7 +44,7 @@ def first_answers(variant_and_seed):
     model.eval()
     (_, val_pairs) = split_pairs()
     answers = []
-    for (question, data_answer) in val_pairs[:PROMPT_COUNT]:
+    for question, data_answer in val_pairs[:PROMPT_COUNT]:
         text = tokenizer.decode(answer(model, tokenizer, question))
         first = text.split("\n")[0].strip()
         answers.append({"question": question, "answer": first, "data_answer": data_answer})
@@ -62,7 +62,9 @@ def main():
 
     (train_pairs, val_pairs) = split_pairs()
     train_counts = Counter(data_answer for (_, data_answer) in train_pairs)
-    train_starts = sum(1 for (_, data_answer) in train_pairs if data_answer.startswith(GENERIC_START))
+    train_starts = sum(
+        1 for (_, data_answer) in train_pairs if data_answer.startswith(GENERIC_START)
+    )
     val_answers = [data_answer for (_, data_answer) in val_pairs[:PROMPT_COUNT]]
     lines = [
         "# Chatbot_data 모델의 첫 답: 몇 가지 답을 하나",
@@ -72,9 +74,9 @@ def main():
         "데이터의 답과 글자까지 같은 첫 답의 수도 센다.",
         f"비교: 같은 {PROMPT_COUNT}개 질문의 데이터 답은 서로 다른 것이 {len(set(val_answers))}개다. "
         f"학습 pair {len(train_pairs):,}개의 답은 서로 다른 것이 {len(train_counts):,}개이고, "
-        f"\"{GENERIC_START}\"로 시작하는 답은 {train_starts}개({train_starts / len(train_pairs):.2%})다.",
+        f'"{GENERIC_START}"로 시작하는 답은 {train_starts}개({train_starts / len(train_pairs):.2%})다.',
         "",
-        f"| eos | seed | 서로 다른 첫 답 | \"{GENERIC_START}\"로 시작하는 첫 답 "
+        f'| eos | seed | 서로 다른 첫 답 | "{GENERIC_START}"로 시작하는 첫 답 '
         "| 가장 흔한 첫 답 (개수) | 데이터의 답과 같음 |",
         "|---|---:|---:|---:|---|---:|",
     ]

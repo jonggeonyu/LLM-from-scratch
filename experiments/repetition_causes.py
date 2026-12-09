@@ -94,7 +94,9 @@ def main():
     with Pool(len(jobs), initializer=setup) as pool:
         for setting, seed, row in pool.imap_unordered(measure, jobs):
             results.setdefault(setting, {})[str(seed)] = row
-    results = {setting: {str(seed): results[setting][str(seed)] for seed in SEEDS} for setting in SETTINGS}
+    results = {
+        setting: {str(seed): results[setting][str(seed)] for seed in SEEDS} for setting in SETTINGS
+    }
     (RESULTS_DIR / "repetition_causes.json").write_text(
         json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8"
     )

@@ -93,9 +93,7 @@ def main():
     steps_per_epoch = len(train_loader)
     print(f"steps per epoch {steps_per_epoch}")
 
-    optimizer = torch.optim.AdamW(
-        model.parameters(), lr=LEARNING_RATE, weight_decay=WEIGHT_DECAY
-    )
+    optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE, weight_decay=WEIGHT_DECAY)
 
     (val_loss, bits_per_byte) = measure_val(model, val_loader, val_tokens, val_bytes)
     rows = [
@@ -116,7 +114,7 @@ def main():
     recent_losses = []
     finished = False
     while not finished:
-        for (input_batch, target_batch) in train_loader:
+        for input_batch, target_batch in train_loader:
             started = time.time()
             optimizer.zero_grad()
             loss = calc_loss_batch(input_batch, target_batch, model, "cpu")

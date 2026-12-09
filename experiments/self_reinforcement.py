@@ -46,7 +46,13 @@ MAX_TOKENS = 12
 REPEATS = 5
 SEEDS = [42, 1, 2, 3]
 RATES = [0.0, 0.05, 0.1, 0.2, 0.3]
-RATE_NAMES = {0.0: "dropout_0", 0.05: "dropout_0.05", 0.1: "A", 0.2: "dropout_0.2", 0.3: "dropout_0.3"}
+RATE_NAMES = {
+    0.0: "dropout_0",
+    0.05: "dropout_0.05",
+    0.1: "A",
+    0.2: "dropout_0.2",
+    0.3: "dropout_0.3",
+}
 
 state = {}
 
@@ -123,7 +129,9 @@ def plot(results, path):
     axis.grid(alpha=0.3)
     axis.legend(fontsize=9, loc="upper left")
     axis.set_title("같은 리뷰를 다시 쓸 확률, 리뷰 100개, A 설정 seed 4개", loc="left", fontsize=11)
-    figure.text(0.01, 0.01, "선 = seed 4개 평균, 띠 = seed 4개가 나온 범위.", fontsize=9, color="gray")
+    figure.text(
+        0.01, 0.01, "선 = seed 4개 평균, 띠 = seed 4개가 나온 범위.", fontsize=9, color="gray"
+    )
     figure.tight_layout(rect=(0, 0.04, 1, 1))
     figure.savefig(path, dpi=150)
     plt.close(figure)
@@ -135,7 +143,9 @@ def main():
     with Pool(10, initializer=setup) as pool:
         for rate, seed, curve in pool.imap_unordered(measure, jobs):
             results.setdefault(str(rate), {})[str(seed)] = curve
-    results = {str(rate): {str(seed): results[str(rate)][str(seed)] for seed in SEEDS} for rate in RATES}
+    results = {
+        str(rate): {str(seed): results[str(rate)][str(seed)] for seed in SEEDS} for rate in RATES
+    }
     (RESULTS_DIR / "self_reinforcement.json").write_text(
         json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8"
     )

@@ -98,7 +98,7 @@ def render_row(tokenizer, ids, next_id, shared_count, variant):
     last = len(ids) - 2 if ids[-1] == eos_id else len(ids) - 1
     shown = sequence if last + 1 == len(ids) else ids
     boxes = []
-    for (k, token_id) in enumerate(shown):
+    for k, token_id in enumerate(shown):
         kind = (
             "ahead" if k == len(ids)
             else "eos" if token_id == eos_id

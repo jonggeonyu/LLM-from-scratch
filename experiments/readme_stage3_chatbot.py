@@ -23,7 +23,7 @@ WINDOWS = {
             (SENTENCES[0], "그럴 때가 있죠.", 4, "all"),
             (SENTENCES[0], "Q: 짝녀한테 연락해줘.", 3, "all"),
         ],
-        "Basic + Chatbot_data fine-tuning · eos 없음 · seed 42 · 질문은 \"Q: 질문\\nA:\"로 넣음",
+        'Basic + Chatbot_data fine-tuning · eos 없음 · seed 42 · 질문은 "Q: 질문\\nA:"로 넣음',
         "readme_stage3_no_eos.png",
     ),
     "chatbot_eos": (
@@ -32,14 +32,14 @@ WINDOWS = {
             (SENTENCES[0], "4.9%  ' 그'", 2, "all"),
             (SENTENCES[0], "그럴 수도 있어요.", 4, "all"),
         ],
-        "Basic + Chatbot_data fine-tuning · eos 있음 · seed 42 · 질문은 \"Q: 질문\\nA:\"로 넣음",
+        'Basic + Chatbot_data fine-tuning · eos 있음 · seed 42 · 질문은 "Q: 질문\\nA:"로 넣음',
         "readme_stage3_eos.png",
     ),
 }
 
 
 def main():
-    for (scale, (marks, note, picture)) in WINDOWS.items():
+    for scale, (marks, note, picture) in WINDOWS.items():
         command = f"python experiments/try_model.py … --scale {scale} --seed 0 --temperatures 0 0.5"
         draw_model_window(scale, marks, note, command, HERE / "figures" / picture)
 

@@ -100,7 +100,7 @@ def pair_ids(tokenizer, question, answer, variant):
 
 def make_loader(tokenizer, pairs, variant, batch_size, shuffle, drop_last):
     ids = []
-    for (question, answer) in pairs:
+    for question, answer in pairs:
         ids.extend(pair_ids(tokenizer, question, answer, variant))
     return create_dataloader_v1(
         None,
@@ -153,7 +153,7 @@ def measure(model, tokenizer, val_pairs):
     first_answer_rates = []
     lengths = []
     stopped_at_eos = 0
-    for (question, _) in val_pairs[:PROMPT_COUNT]:
+    for question, _ in val_pairs[:PROMPT_COUNT]:
         new_ids = answer(model, tokenizer, question)
         first_answer_text = tokenizer.decode(new_ids).split("\n")[0]
         first_answer_ids = encode_bpe(tokenizer, first_answer_text)
@@ -189,7 +189,9 @@ def run(variant_and_seed):
     tokenizer = load_tokenizer(BASIC_DATA["vocab_path"])
     (train_pairs, val_pairs) = split_pairs()
     set_seed(seed)
-    train_loader = make_loader(tokenizer, train_pairs, variant, BASIC_TRAIN["batch_size"], True, True)
+    train_loader = make_loader(
+        tokenizer, train_pairs, variant, BASIC_TRAIN["batch_size"], True, True
+    )
     val_loader = make_loader(tokenizer, val_pairs, variant, VAL_BATCH_SIZE, False, False)
 
     model = GPTModel(BASIC_CONFIG)
@@ -210,7 +212,7 @@ def run(variant_and_seed):
     stop_reason = f"reached {MAX_EPOCHS} epochs"
     started = time.time()
     for _ in range(MAX_EPOCHS):
-        for (input_batch, target_batch) in train_loader:
+        for input_batch, target_batch in train_loader:
             train_step(model, optimizer, input_batch, target_batch)
             step += 1
             if step % EVAL_EVERY != 0:

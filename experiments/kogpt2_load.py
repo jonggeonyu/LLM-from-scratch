@@ -49,7 +49,7 @@ class KoGPT2Tokenizer:
     def __init__(self, path):
         self.tokenizer = Tokenizer.from_file(str(path))
         self.id_to_token = {}
-        for (piece, token_id) in self.tokenizer.get_vocab().items():
+        for piece, token_id in self.tokenizer.get_vocab().items():
             self.id_to_token[token_id] = piece.encode("utf-8")
 
     def encode(self, text):
@@ -102,7 +102,7 @@ def load_kogpt2():
 
     copy_into(model.tok_emb.weight, state["transformer.wte.weight"])
     copy_into(model.pos_emb.weight, state["transformer.wpe.weight"])
-    for (layer_number, block) in enumerate(model.trf_blocks):
+    for layer_number, block in enumerate(model.trf_blocks):
         load_block(block, state, f"transformer.h.{layer_number}.", emb_dim)
     copy_into(model.final_norm.scale, state["transformer.ln_f.weight"])
     copy_into(model.final_norm.shift, state["transformer.ln_f.bias"])

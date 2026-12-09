@@ -50,7 +50,9 @@ def baselines():
     b_val = [row["history"]["val_loss"][-1] for row in b_rows]
     b_val.append(load_json("light_more_training.json")["B"]["history"]["val_loss"][-1])
     b_repetition = [row["repetition"] for row in b_rows]
-    b_repetition.append(load_json("repetition_noise.json")["models"]["B (138만 자, seed 42)"]["200"])
+    b_repetition.append(
+        load_json("repetition_noise.json")["models"]["B (138만 자, seed 42)"]["200"]
+    )
     return {
         "A": {
             "val_loss": [row["val_loss"] for row in a_rows],
@@ -91,7 +93,9 @@ def plot(path):
     colors = ["dimgray"] * 2 + ["tab:green"]
     figure, axes = plt.subplots(2, 1, figsize=(8, 8.4))
     band_handle = Patch(color="lightgray", label="기준 seed 4개가 나온 범위")
-    range_handle = Line2D([], [], color="black", linewidth=1.5, label="이 설정 seed 4개가 나온 범위")
+    range_handle = Line2D(
+        [], [], color="black", linewidth=1.5, label="이 설정 seed 4개가 나온 범위"
+    )
     for axis, (key, title) in zip(axes, panels, strict=True):
         deltas = []
         for x, (run, _, baseline) in enumerate(CHANGES):
@@ -102,8 +106,12 @@ def plot(path):
             axis.bar(x, high - low, bottom=low, width=0.9, color="lightgray", zorder=1)
             run_seeds = runs[run][key]
             axis.vlines(
-                x, min(run_seeds) - base_mean, max(run_seeds) - base_mean,
-                color="black", linewidth=1.5, zorder=5,
+                x,
+                min(run_seeds) - base_mean,
+                max(run_seeds) - base_mean,
+                color="black",
+                linewidth=1.5,
+                zorder=5,
             )
             deltas.append(mean(run_seeds) - base_mean)
         axis.bar(range(len(CHANGES)), deltas, color=colors, width=0.6, zorder=3)
