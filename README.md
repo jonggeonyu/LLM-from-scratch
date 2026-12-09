@@ -107,7 +107,16 @@ KoGPT2의 parameter를 우리 `GPTModel`에 그대로 넣었다(`experiments/kog
 
 # Chatbot_data로 학습한 Basic
 
-[Chatbot_data](https://github.com/songys/Chatbot_data)는 한국어 일상 대화 질문-답변 pair 11,823개다. 그중 10,641개로, NSMC 리뷰로 학습한 위의 Basic(`vocab_size` 3,000, context 128, `emb_dim` 192, 6 heads, 4 layers, parameter 2,954,112개)을 fine-tuning했다. 답 끝에 eos를 붙인 것과 붙이지 않은 것을 seed 4개씩 비교했다.
+| 항목 | 내용 |
+|---|---|
+| dataset | [Chatbot_data](https://github.com/songys/Chatbot_data): 한국어 일상 대화 질문-답변 pair 11,823개 |
+| 모델 | NSMC 리뷰로 학습한 위의 Basic (`vocab_size` 3,000, context 128, `emb_dim` 192, 6 heads, 4 layers, parameter 2,954,112개) |
+| 학습 | pair 10,641개로 fine-tuning |
+| 비교 | 답 끝에 eos를 붙인 것과 붙이지 않은 것, seed 4개씩 |
+
+## `<eos>` token
+
+<img src="experiments/figures/readme_stage3_eos_tokens.png" width="100%" alt="ChatbotData.csv 첫 pair '12시 땡! / 하루가 또 가네요.'의 학습용 token ID. eos 없음은 '네요.⏎'(1691)로 끝나고 다음 정답이 다음 pair의 질문 Q(85)라서 답 뒤에 질문을 지어낸다. eos 있음은 '네요.'(1121) 뒤에 eos(3)가 붙어 다음 정답이 eos라서 생성이 여기서 멈춘다">
 
 ## eos 없음
 

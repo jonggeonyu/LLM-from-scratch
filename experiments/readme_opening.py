@@ -53,13 +53,18 @@ LINES = [
 ]
 DIM_LINE = re.compile(r"\s*(next-token|\d+ tokens:)")
 
-PAGE = """<!doctype html><meta charset="utf-8">
+FONT_FACES = """@font-face {{ font-family: "SarasaMonoK Nerd Font"; src: url("{site}/fonts/sarasa-mono-k-latin.woff2"); }}
+@font-face {{ font-family: "SarasaMonoK Nerd Font"; src: url("{site}/fonts/sarasa-mono-k-hangul.woff2");
+  unicode-range: U+1100-11FF, U+3000-303F, U+3130-318F, U+AC00-D7A3, U+FF00-FFEF; }}"""
+
+PAGE = (
+    """<!doctype html><meta charset="utf-8">
 <link rel="stylesheet" href="{site}/site.css">
 <link rel="stylesheet" href="{site}/code-window.css">
 <style>
-@font-face {{ font-family: "SarasaMonoK Nerd Font"; src: url("{site}/fonts/sarasa-mono-k-latin.woff2"); }}
-@font-face {{ font-family: "SarasaMonoK Nerd Font"; src: url("{site}/fonts/sarasa-mono-k-hangul.woff2");
-  unicode-range: U+1100-11FF, U+3000-303F, U+3130-318F, U+AC00-D7A3, U+FF00-FFEF; }}
+"""
+    + FONT_FACES
+    + """
 :root {{ color-scheme: light; }}
 html, body {{ margin: 0; background: #fff; }}
 body {{ padding: 4px 30px 40px; width: {width}px; box-sizing: border-box; }}
@@ -75,6 +80,7 @@ body {{ padding: 4px 30px 40px; width: {width}px; box-sizing: border-box; }}
 <div class="source">{source}</div></div>
 <pre class="hl"><code>{code}</code></pre><div class="foot">{note}</div></div>
 """
+)
 
 
 def render_pieces(pieces):
@@ -110,8 +116,13 @@ def draw_window(lines, note, source, path):
         code=code,
         note=html.escape(note),
     )
+    screenshot(page, path)
+
+
+def screenshot(page, path):
+    """Draw the HTML page with headless Chrome and save it at path as a PNG without white margin."""
     with tempfile.TemporaryDirectory() as folder:
-        page_path = Path(folder) / "window.html"
+        page_path = Path(folder) / "page.html"
         page_path.write_text(page, encoding="utf-8")
         subprocess.run(
             ["google-chrome", "--headless=new", "--hide-scrollbars", "--force-device-scale-factor=3",
