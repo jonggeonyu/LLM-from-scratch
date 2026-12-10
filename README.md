@@ -5,7 +5,7 @@
 
 [![lint](https://github.com/jonggeonyu/LLM-from-scratch/actions/workflows/lint.yml/badge.svg?branch=main)](https://github.com/jonggeonyu/LLM-from-scratch/actions/workflows/lint.yml) ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white) ![PyTorch](https://img.shields.io/badge/PyTorch-2.15%20CPU%20only-EE4C2C?logo=pytorch&logoColor=white) [![NSMC](https://img.shields.io/badge/dataset-NSMC-555)](https://github.com/e9t/nsmc) [![Chatbot_data](https://img.shields.io/badge/dataset-Chatbot__data-555)](https://github.com/songys/Chatbot_data) [![KoGPT2](https://img.shields.io/badge/pretrained-KoGPT2-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/skt/kogpt2-base-v2)
 
-[Mini-GPT와의 첫 만남](#mini-gpt와의-첫-만남) · [Problem 1](#problem-1-broken-character) · [Problem 2](#problem-2-val-loss) · [Problem 3](#problem-3-repetition-rate) · [ablation study](#ablation-study-dropout-layernorm-shortcut-모델-크기) · [Basic](#basic-epoch와-temperature-dataset-size를-조정한-모델) · [KoGPT2](#kogpt2-그대로) · [Chatbot_data](#chatbot_data로-학습한-basic)
+[Mini-GPT와의 첫 만남](#mini-gpt와의-첫-만남) · [Problem 1](#problem-1-broken-character) · [Problem 2](#problem-2-val-loss) · [Problem 3](#problem-3-repetition-rate) · [ablation study](#ablation-study-dropout-layernorm-shortcut-모델-크기) · [Basic](#basic-epoch와-temperature-dataset-size를-조정한-모델) · [KoGPT2](#pretraining된-kogpt2의-weight를-우리-gptmodel에) · [Chatbot_data](#chatbot_data로-학습한-basic)
 
 # Mini-GPT와의 첫 만남
 
@@ -102,7 +102,7 @@ Light 모델로 ①, ②, ③을 실험했다. ④는 뒤에서 KoGPT2로 다룬
 
 # dataset size와 model size(parameter)가 크면 대화가 가능할까?
 
-## KoGPT2 그대로
+## pretraining된 KoGPT2의 weight를 우리 GPTModel에
 
 KoGPT2의 parameter를 우리 `GPTModel`에 그대로 넣었다(`experiments/kogpt2_load.py`). Hugging Face 원본과 logits 차이는 1.05e-05다.
 
